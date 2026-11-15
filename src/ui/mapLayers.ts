@@ -11,7 +11,8 @@ export interface Layer {
   default: boolean;
 }
 
-export type LayerKey = 'symbols' | 'labels' | 'allArcs' | 'arrows' | 'relief' | 'woods' | 'water' | 'grid' | 'scale';
+export type LayerKey =
+  'symbols' | 'labels' | 'allArcs' | 'arrows' | 'relief' | 'woods' | 'water' | 'buildings' | 'grid' | 'scale';
 export type Layers = Record<LayerKey, boolean>;
 
 export const LAYERS: readonly Layer[] = [
@@ -22,6 +23,7 @@ export const LAYERS: readonly Layer[] = [
   { key: 'relief', label: 'Relief', group: 'Terrain', default: true },
   { key: 'woods', label: 'Woods, rough ground and towns', group: 'Terrain', default: true },
   { key: 'water', label: 'Water', group: 'Terrain', default: true },
+  { key: 'buildings', label: 'Buildings and fences', group: 'Terrain', default: true },
   { key: 'grid', label: 'Grid', group: 'Field', default: true },
   { key: 'scale', label: 'Scale bar', group: 'Field', default: true },
 ];

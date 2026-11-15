@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './App';
-import { groundPaths, lineRuns, reliefRuns } from './MapView';
+import { buildingCorners, groundPaths, lineRuns, reliefRuns } from './MapView';
 import { createStore } from './store';
 import { generateTerrain, groundOf, threshold } from './terrainGen';
 
@@ -83,6 +83,15 @@ describe('ground runs and the woods threshold', () => {
   });
 });
 
+describe('building corners', () => {
+  it('the footprint, depth along its facing and width across, turned', () => {
+    const b = { id: 'h', at: [100, 100] as [number, number], width: 20, depth: 10, facing: 0, kind: 'house' as const };
+    expect(buildingCorners(b)).toEqual([[110, 95], [90, 95], [90, 105], [110, 105]]);
+    const east = buildingCorners({ ...b, facing: 90 }).map((p) => p.map((v) => Math.round(v)));
+    expect(east).toEqual([[105, 110], [105, 90], [95, 90], [95, 110]]);
+  });
+});
+
 describe('line runs', () => {
   it('a line\'s stretches of one depth or profile, each a path; one path for a line with neither', () => {
     const river = { id: 'r', kind: 'river' as const, points: [[0, 0], [10, 0], [20, 0], [30, 5]] as [number, number][],
@@ -140,6 +149,19 @@ describe('the client', () => {
     expect(document.querySelector('.water')).toBeNull();
     act(() => { store.groundSpec.value = { ...groundOf('custom'), water: 'streams' }; store.setLayer('water', true); });
     expect(document.querySelectorAll('.water .lake').length).toBe(1);
+  });
+
+  it('draws buildings turned to their facing, landmarks apart, fences and walls, as a layer', () => {
+    const store = createStore(1863);
+    store.groundSpec.value = { ...groundOf('river-bluffs'), relief: 'broken' };
+    render(<App store={store} />);
+    const t = store.terrain.value!;
+    expect(document.querySelectorAll('.buildings .building')).toHaveLength(t.buildings.length);
+    expect(document.querySelectorAll('.buildings .landmark').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.buildings .fence').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.buildings .wall').length).toBeGreaterThan(0);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Buildings and fences'));
+    expect(document.querySelector('.buildings')).toBeNull();
   });
 
   it('a unit\'s label says the height and ground it stands on', () => {

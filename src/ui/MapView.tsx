@@ -12,7 +12,10 @@ import { Component, type JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
-import { GROUND, type Ground, type GroundCode, type LineData, type Terrain, type TerrainData } from '../engine';
+import {
+  type BuildingData, GROUND, type Ground, type GroundCode, type LineData, type Point2, type Terrain, type TerrainData,
+} from '../engine';
+import { cosDeg, sinDeg } from '../engine/trig';
 import {
   arcPath, bearing, declutter, FIELD, type LabelBox, moveEdge, moveZone, type Point, turned, type ZoneEdgeName, type ZoneRect,
 } from './field';
@@ -183,22 +186,37 @@ export function lineRuns(line: LineData): { kind: string; d: string }[] {
   return runs;
 }
 
+/** A building's footprint corners (yards), turned to its facing: `depth` along it, `width` across. */
+export function buildingCorners(b: BuildingData): Point2[] {
+  const [s, c] = [sinDeg(b.facing), cosDeg(b.facing)];
+  return ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).map(([a, x]) => {
+    const along = (a * b.depth) / 2;
+    const across = (x * b.width) / 2;
+    return [b.at[0] + along * s + across * c, b.at[1] - along * c + across * s];
+  });
+}
+
+/** Landmarks stand out from the houses and barns: churches, mills, and named buildings (a seminary, a court house). */
+const isLandmark = (b: BuildingData) => b.kind === 'church' || b.kind === 'mill' || b.name !== undefined;
+
 interface TerrainProps {
   terrain: Terrain;
   relief: boolean;
   woods: boolean;
   water: boolean;
+  buildings: boolean;
 }
 
 /** The ground, drawn once per terrain and layer choice (thousands of cells: not redrawn on every move). */
 class TerrainLayer extends Component<TerrainProps> {
   shouldComponentUpdate(next: TerrainProps): boolean {
     const p = this.props;
-    return next.terrain !== p.terrain || next.relief !== p.relief || next.woods !== p.woods || next.water !== p.water;
+    return next.terrain !== p.terrain || next.relief !== p.relief || next.woods !== p.woods || next.water !== p.water
+      || next.buildings !== p.buildings;
   }
 
   render() {
-    const { terrain: t, relief, woods, water } = this.props;
+    const { terrain: t, relief, woods, water, buildings } = this.props;
     const ground = groundPaths({ ...t.groundGrid, ground: t.cells });
     const lines = (kind: string) => t.lines.filter((l) => l.kind === kind);
     return (
@@ -217,6 +235,15 @@ class TerrainLayer extends Component<TerrainProps> {
             {ground.filter((p) => p.kind === 'lake').map((p) => <path class="lake" d={p.d} />)}
             {lines('river').map((l) => lineRuns(l).map((r) => <path class={`river ${r.kind}`} d={r.d} stroke-width={l.width} />))}
             {lines('stream').map((l) => lineRuns(l).map((r) => <path class={`stream ${r.kind}`} d={r.d} />))}
+          </g>
+        )}
+        {buildings && (
+          <g class="buildings">
+            {[...lines('fence'), ...lines('wall')].map((l) => <path class={l.kind} d={lineRuns(l)[0].d} />)}
+            {t.buildings.map((b) => (
+              <polygon class={isLandmark(b) ? 'building landmark' : 'building'}
+                points={buildingCorners(b).map((p) => p.join(',')).join(' ')} />
+            ))}
           </g>
         )}
       </g>
@@ -715,7 +742,8 @@ export function MapView({ store }: { store: Store }) {
               }}
               onPointerUp={() => { pan.current = null; }} />
             {store.terrain.value !== null && (
-              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} water={layers.water} />
+              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} water={layers.water}
+                buildings={layers.buildings} />
             )}
             {layers.grid && gridX.map((x) => <line class="field-grid" x1={x} x2={x} y1={0} y2={field.height} />)}
             {layers.grid && gridY.map((y) => <line class="field-grid" x1={0} x2={field.width} y1={y} y2={y} />)}
