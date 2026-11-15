@@ -419,27 +419,33 @@
   },
   "terrain": {
     "cell": 20,
+    "heights_across": 100,
     "yards_per_unit": 6.67,
     "feet_per_yard": 3,
     "presets": {
       "flat": {
-        "forest_share": 0.1
+        "forest_share": 0.1,
+        "rough_share": 0.03
       },
       "hills": {
-        "forest_share": 0.15
+        "forest_share": 0.15,
+        "rough_share": 0.08
       },
       "forest": {
-        "forest_share": 0.4
+        "forest_share": 0.4,
+        "rough_share": 0.05
       },
       "badlands": {
-        "forest_share": 0.03
+        "forest_share": 0.03,
+        "rough_share": 0.25
       },
       "mountains": {
-        "forest_share": 0.2
+        "forest_share": 0.2,
+        "rough_share": 0.15
       }
     },
     "forest_scale": 260,
-    "rough_slope": 0.12,
+    "rough_scale": 120,
     "elevation": {
       "flat": {
         "octaves": 2,

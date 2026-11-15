@@ -52,9 +52,10 @@ describe('field helpers', () => {
     expect(suggestField([Array.from({ length: 200 }, () => 1000), [100]])).toBe('Large'); // none fits: the largest
   });
 
-  it('a large field\'s ground keeps about a hundred cells across', () => {
+  it('a large field\'s heights keep about a hundred cells across; its ground stays 20 yd', () => {
     const t = generateTerrain('hills', 7, LARGE);
     expect([t.heights.cell, t.heights.columns, t.heights.rows]).toEqual([80, 100, 60]);
+    expect(t.ground.cell).toBe(20);
     expect(generateTerrain('hills', 7).heights.cell).toBe(20);
   });
 });

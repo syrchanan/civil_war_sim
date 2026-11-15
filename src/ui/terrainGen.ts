@@ -1,13 +1,13 @@
 /**
- * The client's terrain generator (positions pass P4): the ground for a new battle, as the grid saved in the state
- * file (engine/terrain.ts reads it). Generated once, here only; a saved battle carries its
+ * The client's terrain generator (positions pass P4, Phase E): the ground for a new battle, as the terrain saved in
+ * the state file (engine/terrain.ts reads it). Generated once, here only; a saved battle carries its
  * terrain, so replays never regenerate it.
  *
  * Elevation follows the former Python map pipeline's elevation stage, with its presets (`terrain.presets` in
  * defaults.json): fractal Brownian motion over gradient noise, normalised, raised to the preset's exponent,
  * base + (shaped − 0.5) × range feet; positions are converted from yards to map units and heights from feet to
- * yards above the lowest ground. Woods come from a second noise field (the preset's share of the field); steep open
- * ground is rough (`terrain` in defaults.json).
+ * yards above the lowest ground. Woods come from a second noise field and rough (rocky) ground from a third, each at
+ * the preset's share of the field (`terrain` in defaults.json).
  */
 
 import defaults from '../engine/defaults.json';
@@ -82,50 +82,55 @@ export function threshold(values: number[], share: number): number {
 }
 
 /**
- * A new battle's ground from a preset (`terrain.presets` in defaults.json) and a seed, over the battle's field. The
- * grid's cell grows with the field (about a hundred cells across at most), so a large field stays a small file.
+ * A new battle's ground from a preset (`terrain.presets` in defaults.json) and a seed, over the battle's field.
+ * Heights are a coarse grid (about `heights_across` cells across: they are smooth and interpolated anyway); the
+ * ground is a fixed `cell` (20 yd) on any field, so a wood's edge or a rocky outcrop is as sharp on a large field as
+ * on a small one. Woods take their share of the field, then rough (rocky) ground its share of what is left, each
+ * from its own noise: rough ground no longer follows the slope, which the engine reads from the heights.
  */
 export function generateTerrain(preset: string, seed: number, field: FieldSize = FIELD): TerrainData {
   if (!(preset in cfg.presets)) throw new Error(`Unknown terrain preset ${preset}; one of ${TERRAIN_PRESETS.join(', ')}.`);
   const elevation = cfg.elevation[preset as Preset];
-  const { forest_share: share } = cfg.presets[preset as Preset];
-  const cell = Math.max(cfg.cell, Math.round(field.width / 100));
-  const columns = Math.round(field.width / cell);
-  const rows = Math.round(field.height / cell);
+  const { forest_share: forestShare, rough_share: roughShare } = cfg.presets[preset as Preset];
+
+  const hCell = Math.max(cfg.cell, Math.round(field.width / cfg.heights_across));
+  const hGrid = { cell: hCell, columns: Math.round(field.width / hCell), rows: Math.round(field.height / hCell) };
   const land = gradientNoise(seed);
-  const woods = gradientNoise((seed ^ 0x5bd1e995) >>> 0); // unsigned: seeds go up to 2^32 - 1
   const feet: number[] = [];
-  const woodiness: number[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < columns; c++) {
-      const x = (c + 0.5) * cell;
-      const y = (r + 0.5) * cell;
-      const n = fbm(land, elevation, x / cfg.yards_per_unit, y / cfg.yards_per_unit);
+  for (let r = 0; r < hGrid.rows; r++) {
+    for (let c = 0; c < hGrid.columns; c++) {
+      const n = fbm(land, elevation, ((c + 0.5) * hCell) / cfg.yards_per_unit, ((r + 0.5) * hCell) / cfg.yards_per_unit);
       const shaped = ((n + 1) / 2) ** elevation.exponent;
       feet.push(elevation.base_elevation + (shaped - 0.5) * elevation.elevation_range);
-      woodiness.push(fbm(woods, { octaves: 3, persistence: 0.5, lacunarity: 2, scale: cfg.forest_scale }, x, y));
     }
   }
   const low = Math.min(...feet);
   const heights = feet.map((f) => Math.round(((f - low) / cfg.feet_per_yard) * 10) / 10);
-  const cut = threshold(woodiness, share);
-  const at = (c: number, r: number) => heights[r * columns + c];
-  let ground = '';
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < columns; c++) {
-      if (woodiness[r * columns + c] >= cut) {
-        ground += 'f';
-        continue;
-      }
-      const around = [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]
-        .filter(([i, j]) => i >= 0 && j >= 0 && i < columns && j < rows);
-      const slope = Math.max(...around.map(([i, j]) => Math.abs(at(i, j) - at(c, r)))) / cell;
-      ground += slope > cfg.rough_slope ? 'r' : 'o';
+
+  const gGrid = { cell: cfg.cell, columns: Math.round(field.width / cfg.cell), rows: Math.round(field.height / cfg.cell) };
+  const woods = gradientNoise((seed ^ 0x5bd1e995) >>> 0); // unsigned: seeds go up to 2^32 - 1
+  const rocks = gradientNoise((seed ^ 0x27d4eb2f) >>> 0);
+  const patches = (scale: number) => ({ octaves: 3, persistence: 0.5, lacunarity: 2, scale });
+  const woodiness: number[] = [];
+  const rockiness: number[] = [];
+  for (let r = 0; r < gGrid.rows; r++) {
+    for (let c = 0; c < gGrid.columns; c++) {
+      const x = (c + 0.5) * cfg.cell;
+      const y = (r + 0.5) * cfg.cell;
+      woodiness.push(fbm(woods, patches(cfg.forest_scale), x, y));
+      rockiness.push(fbm(rocks, patches(cfg.rough_scale), x, y));
     }
   }
-  const grid = { cell, columns, rows };
+  const n = woodiness.length;
+  const forestCut = threshold(woodiness, forestShare);
+  const left = rockiness.filter((_, i) => woodiness[i] < forestCut);
+  // rough ground is its share of the whole field, taken from what the woods left
+  const roughCut = threshold(left, Math.min(1, (roughShare * n) / Math.max(1, left.length)));
+  let ground = '';
+  for (let i = 0; i < n; i++) ground += woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o';
+
   return {
-    heights: { ...grid, values: heights }, ground: { ...grid, runs: encodeRuns(ground) },
-    lines: [], crossings: [], buildings: [], settlements: [], meta: { preset, seed },
+    heights: { ...hGrid, values: heights }, ground: { ...gGrid, runs: encodeRuns(ground) },
+    lines: [], crossings: [], buildings: [], settlements: [], meta: { preset, seed, edited: false },
   };
 }
