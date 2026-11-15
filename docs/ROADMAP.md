@@ -54,7 +54,7 @@ flanks, flight, elevation and line of sight over a terrain grid; without one, a 
 | A9 | Setup file + step API + CLI | ✓ (removed 2026-11-14) |
 | A10 | Tuning harness: batch runner + matchup stats | ✓ (removed 2026-11-14; to rebuild in TS for A13) |
 | A11 | Player-made validation scenarios (expectations + feedback) | ✓ (removed 2026-11-14) |
-| A13 | Tuning pass on the A10 findings | ► next, in TypeScript (see the positions pass) |
+| A13 | Tuning pass on the A10 findings | ⏸ (user, 2026-11-15: after Phase F; to be done with help) |
 | A12 | Field holder from battle performance (`finish` 'auto') | ✓ |
 
 ### Phase B — Playable web client
@@ -77,9 +77,9 @@ exact parity, then the client. Tuning waited until the pass was done.
 | P3 | Flight: broken units flee during the round, slowing; pursuit and fire can catch them | ✓ (2026-11-13) |
 | P4 | Terrain map: ported to TS, saved in the state file as a grid both engines read | ✓ (2026-11-13) |
 | P5 | Elevation and line of sight from the terrain | ✓ (2026-11-13) |
-| Then | Tuning pass (A13), now that the engine has settled, in TypeScript | ► next |
+| Then | Tuning pass (A13), in TypeScript | ⏸ (2026-11-15: after Phases E and F) |
 
-### Phase D — Game flow and UI overhaul (branch `ui-overhaul`, 2026-11-13 →)
+### Phase D — Game flow and UI overhaul (2026-11-13 → 2026-11-15, merged in #12)
 Decided with the user and the admins over the style A mockups (https://claude.ai/artifact/U3DDr5zsH8ssS1yQdAGqS2).
 Built on one long-lived branch, merged when complete, so players never see a half-built UI.
 
@@ -95,7 +95,7 @@ Built on one long-lived branch, merged when complete, so players never see a hal
 | D7 | Battle end: verdict, ledger, generals, regiments ranked | ✓ (2026-11-14) |
 | D8 | Phones, cleanup, merge | ✓ (2026-11-14; the merge is the user's) |
 
-Later: roads, fences and railways (map stages 4–6); a dark "lamplight" theme; pixel cutscenes.
+Later: roads, fences and railways (map stages 4–6, now Phase E); a dark "lamplight" theme; pixel cutscenes.
 
 **Parity (user, 2026-11-13):** only the core engine (combat resolution) was kept in parity between Python and
 TypeScript; the game flow and the web experience were web only. Since the Python engine's removal (2026-11-14)
@@ -296,6 +296,34 @@ everything is TypeScript, and D1's Python side below is a record.
   the README tells the new game flow; the changelog lists Phase D.
 - **The merge**: the branch is pushed and a pull request opened into `main`; the user merges it.
 
+### Phase E — The map (2026-11-15 →)
+What the ground can be, generated and saved, before the engine uses it (user, 2026-11-15: the map informs how the
+engine changes are written). Takes in map stages 4–6 from Phase C. Details, concerns and open decisions per stage:
+see [Phase E](#phase-e--the-map).
+
+| # | Stage | Status |
+|---|---|---|
+| E1 | What the ground is: kinds decided (all, plus railways), rough is rocky, lines free-form, the terrain format, fixture re-record tool | ► next (decisions 2026-11-15) |
+| E2 | Water: streams, rivers and lakes, crossings | ○ |
+| E3 | Fences, walls and buildings | ○ |
+| E4 | Roads and railways (cuts and embankments) | ○ |
+| E5 | The map in the client: layers, legend, map hover tooltip, presets | ○ |
+| E6 | The map editor: an admin tab to adjust the generated map or draw one from scratch | ○ |
+
+### Phase F — The ground in the engine (after E)
+Cover and charging uphill, planned as a whole so each part of the engine is written once (user, 2026-11-15). Tuning
+(A13) waits until F is done. Details, concerns and open decisions per stage: see
+[Phase F](#phase-f--the-ground-in-the-engine).
+
+| # | Stage | Status |
+|---|---|---|
+| F0 | Groundwork: named fire factors, param conventions, the old position `cover` field | ○ |
+| F1 | Where a unit stands: the ground along its front, not one point | ○ |
+| F2 | Cover from fire: woods, rough ground, fences, walls, buildings | ○ |
+| F3 | The approach: charges over the ground between, uphill and downhill, water | ○ |
+| F4 | Flight and pursuit over the ground | ○ (in or out: decide at F3) |
+| F5 | Client and rollout: the factors shown, admins told | ○ |
+
 ### Phase C — Later
 | Item | Status |
 |---|---|
@@ -306,13 +334,14 @@ everything is TypeScript, and D1's Python side below is a record.
 | Commander rating: historical general by performance | ✓ (2026-11-13; odds from the order of battle) |
 | Weapon range stat + range/distance accuracy | ✓ (2026-11-13; covered by P1: close and max range per weapon and ammo) |
 | Terrain map in the web client | ✓ (2026-11-13, P4: elevation presets, woods, rough ground; rivers not ported) |
-| Map hover tooltip: terrain type, cover, elevation and the like for the spot under the cursor | ○ (user, 2026-11-13) |
+| Map hover tooltip: terrain type, cover, elevation and the like for the spot under the cursor | → Phase E (E5), cover added in F5 |
 | Unit info on click: the selected unit's box under the map (vignette, kind, men, quality, status, order, ground); foes show only what could be seen | ✓ (2026-11-13; a hover quick-read is still open) |
 | Unit vignette: pixel art of the selected unit doing what it's ordered to | ✓ (2026-11-13) |
 | Pixel-art cutscenes between rounds and for the result | ○ (user, 2026-11-13) |
-| Terrain effects: cover, fences, charging uphill (elevation, LoS and flanks done in P2/P5) | ⏸ |
+| Terrain effects: cover (woods, rough ground) and charging uphill | → Phase F (F2, F3) |
+| Terrain effects: fences and walls | → Phases E (E3) and F (F2, F3) |
 | Weather | ⏸ |
-| Lakes, river→lake termination, roads, fences (map stages 4–6) | ⏸ |
+| Lakes, river→lake termination, roads, fences (map stages 4–6) | → Phase E |
 | Movement system | ⏸ (admins place units instead) |
 | Live multiplayer rooms (Firebase, Google sign-in; real-time + async) | ⏸ (feasible on the free tier, 2026-11-13) |
 
@@ -757,7 +786,9 @@ stay strict.
    seed (median 50 min) under counter-battery shell. 1st Minnesota breaks only 14% of the time with 31% hit,
    which may be the morale-gain pinning noted under A2.
 
-### A13. Tuning pass ► (in TypeScript)
+### A13. Tuning pass ⏸ (in TypeScript)
+*Parked (user, 2026-11-15): more engine changes are coming first, and the tuning will be done with outside help.*
+
 *The work below used the Python harness (A10), since removed; the findings stand, and section names such as
 `config/charge.yaml` now live under the same keys in `src/engine/defaults.json`. To start: a TS harness (batch runs
 over seeds, matchup grids) and a tool to re-record the golden fixtures when results change on purpose.*
@@ -1233,6 +1264,193 @@ Built 2026-11-13 (`config/sight.yaml`, `SightParams`, `Battle.line_of_sight` / `
   ridges and woods). Needs a way to tell them apart: a battery subtype or weapon code, keyed off stats or types, not
   a named unit (see the generic-rules rule), plus their own ranges and ammo.
 
+## Phase E — The map
+
+Started 2026-11-15. First planned as engine work alone; the user moved the map ahead of it (2026-11-15) because
+what the ground can be decides what cover, the approach and sight have to handle: fences and walls are cover with a
+direction, streams change charges, lakes can't be stood in, buildings both cover and block sight. Designing the
+engine first would mean designing it twice.
+
+**Rules for the phase:**
+- **Only what the engine will use.** Each kind of ground or feature is added because Phase F gives it an effect
+  (written next to it below), or it is flavour and says so.
+- **No old battles to keep** (user, 2026-11-15: no game rounds have been played yet). Formats can change or be
+  redesigned at will; no terrain versioning or migration. The only old files are the golden fixtures with terrain,
+  which are re-recorded (the tool comes in E1).
+- **Seeded.** Generation stays seeded from the battle's seed, so the same battle has the same ground every time
+  until an admin edits it (E6).
+
+**Order.** E1 settles the vocabulary and the format once, so E2–E4 each fill in a generator without changing the
+format again. E5 runs alongside, a layer per feature as it lands. E6, the editor, comes last, once every kind
+exists; a bare editor earlier could help test the generators (decide at E1).
+
+### E1. What the ground is ►
+**Decided (user, 2026-11-15):**
+- **Every kind is in**: woods, rough ground, streams, rivers, lakes, fences, stone walls, buildings, roads and
+  railways. Their effects in Phase F:
+  - woods: hide, cover; rough ground: cover, disorders charges;
+  - stream: crossable, slows and disorders; river: only at a ford or bridge; lake: impassable;
+  - fences and stone walls: cover from the side they face, slow a charge;
+  - buildings (farms, a village): cover, block sight, maybe held by a unit;
+  - roads: flavour (movement is parked), maybe a faster approach along one;
+  - railways: embankments and cuts are cover and an obstacle (the unfinished railroad at Second Manassas, the
+    railroad cut at Gettysburg); level stretches are flavour.
+- **Rough ground is rocky ground**, from its own noise field, separate from slope. **Steepness** comes from the
+  heights wherever it's needed (F3), not stored as a ground type. The generator's slope rule (`rough_slope`) goes.
+- **Lines are free-form**: fences, walls, streams, rivers, roads and railways are polylines in yards, not cells or
+  cell edges, so they don't look blocky. Each carries its kind and whatever its kind needs (a river's width, a
+  railway's profile, crossings).
+- **Admins can edit the map** (E6): start from the generator, adjust it, or draw one from scratch.
+
+**Still to decide:**
+- **Areas**: woods, rough ground and lakes stay on the 20 yd grid (cheap to look up, easy to paint, heights are a
+  grid anyway), or become polygons to match the lines. Lines over a grid is a fine mix; polygons are smoother but
+  every lookup becomes a point-in-polygon test.
+- **Buildings**: a point with a footprint and facing, or an area; a village as a cluster of them.
+- **Crossings**: fords and bridges as points on a river line (where roads cross, or placed).
+- **Railway profile**: level, embankment or cut per stretch, derived from the heights (a railway keeps a gentle
+  grade, so it cuts through rises and banks across hollows) and editable.
+- **The format**: one `terrain` object, for example `heights` and `ground` grids, `lines` (`{kind, points, …}`),
+  `buildings`; and the reading functions the engine will need named now even if F uses them first: the ground and
+  height at a point, the slope, the lines a segment crosses, the lines near a point.
+- **Old readers**: with no old battles, the readers for older state and player file versions (state v2, player
+  files v1–v2) could go too. A simplification, not required.
+
+**Built here:** the format, its reading functions (`terrain.ts`) and tests, and the **tool to re-record the golden
+fixtures** (moved from F0: the new format changes the fixtures with terrain). The generators come in E2–E4.
+
+### E2. Water ○
+- **Lakes**: contiguous low ground (the old plan); impassable, so no unit is deployed in one (`deploymentProblems`).
+- **Streams and rivers**: lines running downhill to a lake or off the field (the old plan's "rivers ending in
+  them"). A stream can be crossed anywhere; a river only at a ford or bridge.
+- In F: crossing slows and disorders a charge (F3); water doesn't block sight or fire.
+- **Decide:** how often each preset has water; how crossings are placed.
+
+### E3. Fences, walls and buildings ○
+- **Fences and walls** in field patterns and around farms; a wall is a stouter fence. In F: cover from the side
+  facing the attacker (F2), and they slow and disorder a charge (F3). The old plan's first guesses: a fence at the
+  target −15%, a fence crossed by the line of fire −10%.
+- **Buildings**: farmsteads and a village, with their fences and the roads between them (E4). In F: cover, block
+  sight, maybe held by a unit.
+- **Decide:** what places fences and farms; how big a village gets.
+
+### E4. Roads and railways ○
+- **Roads**: edge to edge and between farms and the village, crossing rivers at bridges and fords, around lakes
+  (the old plan). Flavour and landmarks; maybe a faster approach along one (F3).
+- **Railways** (user, 2026-11-15): straighter than roads, at a gentle grade, so they run in cuts through rises and
+  on embankments across hollows (the profile from E1). In F: cuts and embankments are cover and an obstacle.
+- **Decide:** how many of each per preset; whether a railway can be unfinished (a bed with no rails, Second
+  Manassas), which changes nothing in F but its name.
+
+### E5. The map in the client ○
+- A layer per feature on the map (water, fences and walls, buildings, roads, railways) as each lands, in style A;
+  a legend.
+- **Map hover tooltip** (from Phase C, user 2026-11-13): the ground, height, slope and features under the cursor.
+  Cover and other effects are added to it in F5.
+- **Presets** (flat, hills, forest, badlands, mountains): each one's share of water, fences, buildings, roads and
+  railways.
+
+### E6. The map editor ○
+- **A tab for admins** (user, 2026-11-15): start from the generator (pick a preset, re-roll the seed), adjust what
+  it made, or start from a blank field. The map is part of setup and is saved in the state file like the rest.
+- **Tools**: paint ground (woods, rough, lake); draw, move and delete lines and set their kind and details
+  (crossings, a railway's profile); place buildings; undo.
+- **Decide:** whether heights can be edited (raise / lower brush, or only re-rolled); whether the map can still
+  change after deployment begins (probably not); whether players see the editor's map before deploying (they do
+  today: the ground is part of the battle).
+
+## Phase F — The ground in the engine
+
+Planned 2026-11-15 (user: cover and charging uphill next, tuning parked until the engine settles, and planned as a
+whole "so we won't be writing and re-writing the same sections"); follows Phase E, whose ground it gives effects.
+Each stage lists the concerns it owns (raised in a brainstorm, 2026-11-15) and the decisions to make before
+building it.
+
+**Order.** F0 first: it changes the plumbing every later stage uses, so no later stage touches it again. F1 comes
+before F2 and F3, which both read a unit's footprint. F2 and F3 are independent of each other. F4 is optional. F5
+closes the phase; thanks to F0, each stage's effect already shows in the client as it lands, so F5 is presentation
+and rollout, not plumbing.
+
+**Each stage**: engine and tests (red/green), new numbers in `defaults.json` as untuned first guesses, the golden
+fixtures re-recorded only when a result changes on purpose (with the reason in the commit), and its notes here.
+
+### F0. Groundwork ○
+Everything that would otherwise be reworked in every later stage.
+- **Re-recording the golden fixtures**: the tool is built in E1 (the new terrain format needs it first); from here,
+  run it whenever a result changes on purpose.
+- **No old saves to keep** (user, 2026-11-15: no game rounds played yet). New param sections are simply part of
+  the defaults; no "missing means off" rule is needed.
+- **Named fire factors.** Today each arrow is a positional tuple (`Slot`: matchup, share, gun rate, reach, flank,
+  height). Replace the per-effect fields with a named list of factors (range, flank, height, then cover,
+  approach, …), and report that list per engagement. Then F2 and F3 each add a factor in one place, and the
+  client (orders table, unit card, estimate) shows any factor generically: "−30% in woods" appears without new UI
+  code. Weather (parked) would be one more factor.
+- **Stacking.** Factors multiply with nothing bounding the product: height ±15%, flank, cover, side and unit
+  modifiers, rally, broken. Decide once, here: a plain product, or a floor (and ceiling) on the terrain factors
+  together.
+- **Param conventions** for the tuning helpers who come later: every new number in `defaults.json`, keyed by unit
+  type, ground or ammo (never a named unit: the generic-rules rule), marked untuned, with its intent written here
+  ("woods ≈ −30% to musketry") so a tuner knows what each number is for.
+- **The old position fields.** Positions still carry `cover: 0` and `terrain_type: 'open'` from the old design
+  (`store.ts`). Remove them, or give them a meaning that doesn't compete with the map (for example, entrenchments;
+  though with the E6 editor those are better drawn on the map as a line kind). Not both sources of truth.
+- **Decide:** plain product or bounded; what the old position fields become.
+
+### F1. Where a unit stands ○
+- **A unit is a point; a regiment is 150–300 yd wide.** Cover and height read from the one 20 yd cell under the
+  centre would give a line half in a wood all or nothing, and a 10 yd drag would flip it: players would learn to
+  nudge by pixels. One helper reads the ground along the unit's front (it has a facing and a front width):
+  the share of each ground, the features along it (a fence before it), and the height across it. Cover (F2), the
+  approach (F3) and the height bonus all use it.
+- **Line of sight from the front, too?** Sight runs centre to centre, ignoring the last `edge_clear` (30) yards at
+  each end, so a unit sees out of a wood only near its edge. Moving sight to the front changes who sees whom: the
+  fog of war and player files. Bigger than cover; decide whether it belongs here or stays centre to centre.
+  Buildings blocking sight (E3) land here either way.
+- **Decide:** centre or front; how many samples; whether sight moves too.
+
+### F2. Cover from fire ○
+- **Cover as a function of target and attacker**, not just the target's cell: woods protect from every side,
+  fences and walls only from the side they face (E3), a railway cut or embankment from either side (E4).
+- **By kind of fire.** Musketry surely. Artillery by ammo: round shot through trees, canister, and shell, which may
+  be worse in woods (tree bursts). Closing fire on a charge: the defender's cover protects the defender; whether
+  the charger's ground matters is F3's approach. Melee: no cover.
+- **Woods already hide.** Deep in a wood a unit can't be seen, so it can't be shot; cover only ever applies near
+  the edge. Historically right; the client should say "at the wood's edge", not imply the whole wood protects.
+- **No extra morale bonus.** Morale is lost through casualties, so cover already slows breaking; a separate
+  "steadier in cover" would count it twice. Only on purpose.
+- **Not here, but don't preclude:** mortars and high-angle guns ignoring line of sight (P5, later) sit on the same
+  "kind of fire" axis.
+- First guesses from the old plan: woods −30%, rough −15%, a fence at the target −15%, a fence crossed by the line
+  of fire −10%.
+- **Decide:** values per kind of ground, feature, fire and ammo.
+
+### F3. The approach ○
+- **The ground between, not only the ends.** A charge crosses woods, rough ground, fences, water and slope. The
+  sight sampler already walks that line; reuse it. The ground on the way can slow the approach
+  (`approach_minutes` and `charge.speed` ignore it today) and disorder the charge in the contact test, cavalry
+  most of all. A lake can't be crossed: a charge across one is refused (or goes around: decide).
+- **Uphill and downhill.** Where it acts: the contact test (`pressure` bonus), the approach time, and the closing
+  fire, which already gets the defender's height bonus. A contact-test penalty on top of that is double counting
+  unless meant. Measure: the rise end to end, or the steepest stretch on the way. Downhill: a bonus, symmetric
+  or not.
+- **Melee in woods.** No cover, but cavalry fighting in woods should fight worse.
+- Rough ground stacking with slope is settled in E1.
+- **Decide:** what the approach's ground changes (time, contact test, both); the uphill measure; downhill; lakes.
+
+### F4. Flight and pursuit over the ground ○
+- Since P3, fleeing and pursuit ignore the ground. Cavalry pursuing into woods, a rout slowed by rough ground or
+  pinned against a river: the natural follow-on to F3, reusing its path sampling.
+- **Decide (at F3):** in Phase F or parked.
+
+### F5. Client and rollout ○
+- **The factors shown.** From F0, each engagement's factors already appear in the orders table and unit card; here
+  the wording and layout are polished, and charge odds show the approach's effect before the player orders.
+- **Map hover tooltip** (built in E5): add cover and the other effects for the spot under the cursor.
+- **The map editor** (E6): show what a feature will do as it is placed (cover, obstacle), if useful.
+- **Admins told.** Admins fake cover today with modifiers; after F2 that counts it twice. A changelog entry and a
+  word to the admins.
+- README and changelog for the phase.
+
 ## Phase C — Later / parked
 
 ### Between-battle morale reconciliation ⏸
@@ -1329,8 +1547,9 @@ picture of the selected unit doing what it's ordered to, with a caption ("1st Mi
 Covered by P1 (2026-11-13): each small-arms weapon code and artillery ammo has a `close` and `max` range, with fire
 falling off between them (see P1). The older zone table (close / effective / beyond) is superseded.
 
-### Terrain effects ⏸
-Elevation, line of sight (P5) and facing and flanks (P2) are built. Still to do:
+### Terrain effects → Phase F
+Elevation, line of sight (P5) and facing and flanks (P2) are built. Cover, fences and charging uphill moved to
+[Phase F](#phase-f--the-ground-in-the-engine) (2026-11-15); the old plan's notes, kept for reference:
 - **Cover**: a target in woods or rough ground takes less fire. First guesses from the old plan: forest −30%,
   rough −15%. The terrain grid (P4) already carries the ground per cell.
 - **Fences**: need map stages 4–6; a fence at the target −15%, a fence crossed by the line of fire −10% (old plan).
@@ -1340,7 +1559,8 @@ Elevation, line of sight (P5) and facing and flanks (P2) are built. Still to do:
 Static, map-wide, randomised by season (first weights were in the former `config/weather.yaml`; see git history). Multiplies `max_range`: clear 1.0, overcast 0.9,
 light rain 0.75, heavy rain 0.6, fog 0.4, storm 0.5, snow 0.65. River/lake cells amplify fog/rain (TBD).
 
-### Map stages 4–6 ⏸
+### Map stages 4–6 → Phase E
+Moved to [Phase E](#phase-e--the-map) (2026-11-15); the old plan, kept for reference:
 The ground is generated in TypeScript (`src/ui/terrainGen.ts`: elevation presets, woods and rough ground on the P4
 grid). The Python map pipeline (Voronoi cells, rivers) was removed on 2026-11-14 without its rivers being ported.
 To add, on the terrain grid:
