@@ -6,6 +6,7 @@
 
 import { DEFAULT_FIELD, type FieldSize, validatePlan, validateOrg } from '../engine';
 import type { UnitDraft, UnitType } from './store';
+import { type GroundSpec, groundProblem } from './terrainGen';
 
 export const SETUP_FORMAT = 'imperial-generals-setup';
 export const SETUP_VERSION = 1;
@@ -24,7 +25,7 @@ export interface Setup {
   name: string;
   sides: [string, string];
   seed: number;
-  ground: string; // 'none' (an open field) or a terrain preset
+  ground: GroundSpec | null; // null: an open field
   round_length: number; // minutes
   rounds_planned: number | null;
   start_clock: string | null;
@@ -72,8 +73,16 @@ export function readSetup(data: Record<string, unknown>): Setup {
   if (!isText(name) || !Array.isArray(sides) || sides.length !== 2 || !sides.every(isText)) {
     throw new Error('The setup needs a name and two side names.');
   }
-  if (!isNumber(seed) || !isText(ground) || !isNumber(length)) {
-    throw new Error('The setup needs a seed, a ground and a round length.');
+  if (!isNumber(seed) || !isNumber(length)) throw new Error('The setup needs a seed and a round length.');
+  let spec: GroundSpec | null = null;
+  if (ground !== null) {
+    const g = (ground ?? {}) as Record<string, unknown>;
+    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover].every(isText)) {
+      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover}.');
+    }
+    spec = { type: g.type as string, relief: g.relief as string, cover: g.cover as string };
+    const problem = groundProblem(spec);
+    if (problem !== null) throw new Error(problem);
   }
   if (!(rounds === null || isNumber(rounds)) || !(clock === null || isText(clock))) {
     throw new Error('Rounds planned and the start clock must be a number and a time, or empty.');
@@ -88,7 +97,7 @@ export function readSetup(data: Record<string, unknown>): Setup {
   const review = data.review;
   if (!Array.isArray(review) || review.length !== 2) throw new Error('The setup\'s review must be a list, one per side.');
   return {
-    name, sides: [sides[0], sides[1]], seed, ground, round_length: length, rounds_planned: rounds, start_clock: clock,
+    name, sides: [sides[0], sides[1]], seed, ground: spec, round_length: length, rounds_planned: rounds, start_clock: clock,
     zone_depth: [depth[0], depth[1]], field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),
     review: [readReview(review[0]), readReview(review[1])],
   };

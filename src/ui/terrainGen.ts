@@ -1,24 +1,50 @@
 /**
  * The client's terrain generator (positions pass P4, Phase E): the ground for a new battle, as the terrain saved in
- * the state file (engine/terrain.ts reads it). Generated once, here only; a saved battle carries its
- * terrain, so replays never regenerate it.
+ * the state file (engine/terrain.ts reads it). Generated once, here only; a saved battle carries its terrain, so
+ * replays never regenerate it.
  *
- * Elevation follows the former Python map pipeline's elevation stage, with its presets (`terrain.presets` in
- * defaults.json): fractal Brownian motion over gradient noise, normalised, raised to the preset's exponent,
- * base + (shaped − 0.5) × range feet; positions are converted from yards to map units and heights from feet to
- * yards above the lowest ground. Woods come from a second noise field and rough (rocky) ground from a third, each at
- * the preset's share of the field (`terrain` in defaults.json).
+ * The ground is chosen by a spec: a named type (`terrain.types` in defaults.json: a ridge line, river bluffs…), which
+ * places the landforms (landforms.ts), and two dials, relief (how high and how many) and cover (how much woods and
+ * rough ground). A type gives its own default dials, the admin's starting point. Heights are the landforms over
+ * gentle noise, with hollows filled so the ground drains; woods and rough (rocky) ground come from noise fields of
+ * their own, weighted to follow the landforms, each at the cover's share of the field.
  */
 
 import defaults from '../engine/defaults.json';
-import { encodeRuns, Rng, type TerrainData } from '../engine';
+import { encodeRuns, heightOn, Rng, slopeOn, type TerrainData } from '../engine';
 import type { FieldSize } from '../engine';
 import { FIELD } from './field';
+import { bake, cliffsOf, fillHollows, layout, nameLandforms, type Relief } from './landforms';
 
 const cfg = defaults.terrain;
-type Preset = keyof typeof cfg.presets;
 
-export const TERRAIN_PRESETS: readonly string[] = Object.keys(cfg.presets);
+/** The ground for a new battle: a named type of ground and its two dials. */
+export interface GroundSpec {
+  type: string;
+  relief: string;
+  cover: string;
+}
+
+export const GROUND_TYPES: readonly string[] = Object.keys(cfg.types);
+export const RELIEFS: readonly string[] = Object.keys(cfg.relief);
+export const COVERS: readonly string[] = Object.keys(cfg.cover);
+
+/** A type's name to show ('A ridge line'). */
+export const typeName = (type: string): string => (cfg.types as Record<string, { name: string }>)[type].name;
+
+/** A type with its own default dials. */
+export function groundOf(type: string): GroundSpec {
+  const t = (cfg.types as Record<string, { relief: string; cover: string }>)[type];
+  return { type, relief: t.relief, cover: t.cover };
+}
+
+/** What is wrong with a spec (an unknown type or dial), or null. */
+export function groundProblem(spec: GroundSpec): string | null {
+  if (!GROUND_TYPES.includes(spec.type)) return `Unknown type of ground ${spec.type}; one of ${GROUND_TYPES.join(', ')}.`;
+  if (!RELIEFS.includes(spec.relief)) return `Unknown relief ${spec.relief}; one of ${RELIEFS.join(', ')}.`;
+  if (!COVERS.includes(spec.cover)) return `Unknown cover ${spec.cover}; one of ${COVERS.join(', ')}.`;
+  return null;
+}
 
 const GRADIENTS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1],
   [Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2]];
@@ -82,55 +108,58 @@ export function threshold(values: number[], share: number): number {
 }
 
 /**
- * A new battle's ground from a preset (`terrain.presets` in defaults.json) and a seed, over the battle's field.
- * Heights are a coarse grid (about `heights_across` cells across: they are smooth and interpolated anyway); the
- * ground is a fixed `cell` (20 yd) on any field, so a wood's edge or a rocky outcrop is as sharp on a large field as
- * on a small one. Woods take their share of the field, then rough (rocky) ground its share of what is left, each
- * from its own noise: rough ground no longer follows the slope, which the engine reads from the heights.
+ * A new battle's ground from a spec and a seed, over the battle's field. Heights are a coarse grid (about
+ * `heights_across` cells across); the ground is a fixed `cell` (20 yd) on any field, so a wood's edge or a rocky
+ * outcrop is as sharp on a large field as on a small one.
  */
-export function generateTerrain(preset: string, seed: number, field: FieldSize = FIELD): TerrainData {
-  if (!(preset in cfg.presets)) throw new Error(`Unknown terrain preset ${preset}; one of ${TERRAIN_PRESETS.join(', ')}.`);
-  const elevation = cfg.elevation[preset as Preset];
-  const { forest_share: forestShare, rough_share: roughShare } = cfg.presets[preset as Preset];
+export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize = FIELD): TerrainData {
+  const problem = groundProblem(spec);
+  if (problem !== null) throw new Error(problem);
+  const relief = (cfg.relief as unknown as Record<string, Relief>)[spec.relief];
+  const cover = (cfg.cover as Record<string, { forest_share: number; rough_share: number }>)[spec.cover];
 
+  const placed = layout(spec.type, relief, new Rng((seed ^ 0x68e31da4) >>> 0), field);
+  const landforms = nameLandforms(placed, cfg.names, cfg.name_min_rise, new Rng((seed ^ 0x1b56c4e9) >>> 0));
   const hCell = Math.max(cfg.cell, Math.round(field.width / cfg.heights_across));
   const hGrid = { cell: hCell, columns: Math.round(field.width / hCell), rows: Math.round(field.height / hCell) };
   const land = gradientNoise(seed);
-  const feet: number[] = [];
-  for (let r = 0; r < hGrid.rows; r++) {
-    for (let c = 0; c < hGrid.columns; c++) {
-      const n = fbm(land, elevation, ((c + 0.5) * hCell) / cfg.yards_per_unit, ((r + 0.5) * hCell) / cfg.yards_per_unit);
-      const shaped = ((n + 1) / 2) ** elevation.exponent;
-      feet.push(elevation.base_elevation + (shaped - 0.5) * elevation.elevation_range);
-    }
-  }
-  const low = Math.min(...feet);
-  const heights = feet.map((f) => Math.round(((f - low) / cfg.feet_per_yard) * 10) / 10);
+  const gentle = { octaves: 3, persistence: 0.5, lacunarity: 2, scale: cfg.noise_scale };
+  const baked = bake(landforms, hGrid, (x, y) => relief.noise * fbm(land, gentle, x, y));
+  const drained = fillHollows(baked, hGrid.columns, hGrid.rows, cfg.basin_min_cells, cfg.basin_min_depth);
+  const low = Math.min(...drained);
+  const heights = { ...hGrid, values: drained.map((v) => Math.round((v - low) * 10) / 10) };
 
   const gGrid = { cell: cfg.cell, columns: Math.round(field.width / cfg.cell), rows: Math.round(field.height / cfg.cell) };
   const woods = gradientNoise((seed ^ 0x5bd1e995) >>> 0); // unsigned: seeds go up to 2^32 - 1
   const rocks = gradientNoise((seed ^ 0x27d4eb2f) >>> 0);
   const patches = (scale: number) => ({ octaves: 3, persistence: 0.5, lacunarity: 2, scale });
+  const top = Math.max(...heights.values);
+  const f = cfg.follow;
   const woodiness: number[] = [];
   const rockiness: number[] = [];
   for (let r = 0; r < gGrid.rows; r++) {
     for (let c = 0; c < gGrid.columns; c++) {
       const x = (c + 0.5) * cfg.cell;
       const y = (r + 0.5) * cfg.cell;
-      woodiness.push(fbm(woods, patches(cfg.forest_scale), x, y));
-      rockiness.push(fbm(rocks, patches(cfg.rough_scale), x, y));
+      // woods to the slopes and heights (valleys left open as farmland), rocks to steep ground and knobs
+      const h = top === 0 ? 0 : heightOn(heights, x, y) / top;
+      const s = Math.min(1, slopeOn(heights, x, y) / f.slope_ref);
+      woodiness.push(fbm(woods, patches(cfg.forest_scale), x, y) + f.wood_height * h + f.wood_slope * s);
+      rockiness.push(fbm(rocks, patches(cfg.rough_scale), x, y) + f.rock_height * h + f.rock_slope * s);
     }
   }
   const n = woodiness.length;
-  const forestCut = threshold(woodiness, forestShare);
+  const forestCut = threshold(woodiness, cover.forest_share);
   const left = rockiness.filter((_, i) => woodiness[i] < forestCut);
   // rough ground is its share of the whole field, taken from what the woods left
+  const roughShare = cover.rough_share + relief.rough_bonus;
   const roughCut = threshold(left, Math.min(1, (roughShare * n) / Math.max(1, left.length)));
   let ground = '';
   for (let i = 0; i < n; i++) ground += woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o';
 
   return {
-    heights: { ...hGrid, values: heights }, ground: { ...gGrid, runs: encodeRuns(ground) },
-    lines: [], crossings: [], buildings: [], settlements: [], landforms: [], meta: { preset, seed, edited: false },
+    heights, ground: { ...gGrid, runs: encodeRuns(ground) },
+    lines: cliffsOf(landforms, cfg.cliff_slope), crossings: [], buildings: [], settlements: [], landforms,
+    meta: { ...spec, seed, edited: false },
   };
 }

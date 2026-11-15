@@ -287,6 +287,31 @@ function unique(name: string, items: { id: string }[]): void {
   }
 }
 
+const valueAt = (h: Readonly<HeightsData>, column: number, row: number): number => h.values[row * h.columns + column];
+
+/** Yards above the lowest ground at (x, y) on a heights grid, interpolated between cell centres. */
+export function heightOn(h: Readonly<HeightsData>, x: number, y: number): number {
+  const [i, tx] = axis(x, h.cell, h.columns);
+  const [j, ty] = axis(y, h.cell, h.rows);
+  const i1 = Math.min(i + 1, h.columns - 1);
+  const j1 = Math.min(j + 1, h.rows - 1);
+  const a = valueAt(h, i, j) + (valueAt(h, i1, j) - valueAt(h, i, j)) * tx;
+  const b = valueAt(h, i, j1) + (valueAt(h, i1, j1) - valueAt(h, i, j1)) * tx;
+  return a + (b - a) * ty;
+}
+
+/** The rise per yard at (x, y) on a heights grid, in its steepest direction; 0 where the surface is level. */
+export function slopeOn(h: Readonly<HeightsData>, x: number, y: number): number {
+  const [i, tx] = axis(x, h.cell, h.columns);
+  const [j, ty] = axis(y, h.cell, h.rows);
+  const i1 = Math.min(i + 1, h.columns - 1);
+  const j1 = Math.min(j + 1, h.rows - 1);
+  const v = (c: number, r: number) => valueAt(h, c, r);
+  const dx = between(x, h.cell, h.columns) ? ((v(i1, j) - v(i, j)) * (1 - ty) + (v(i1, j1) - v(i, j1)) * ty) / h.cell : 0;
+  const dy = between(y, h.cell, h.rows) ? ((v(i, j1) - v(i, j)) * (1 - tx) + (v(i1, j1) - v(i1, j)) * tx) / h.cell : 0;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
 export class Terrain {
   readonly heights: Readonly<HeightsData>;
   readonly groundGrid: Readonly<GridSize>;
@@ -346,34 +371,14 @@ export class Terrain {
     return this.groundGrid.rows * this.groundGrid.cell;
   }
 
-  private h(column: number, row: number): number {
-    return this.heights.values[row * this.heights.columns + column];
-  }
-
   /** Yards above the lowest ground at (x, y), interpolated between cell centres. */
   heightAt(x: number, y: number): number {
-    const { cell, columns, rows } = this.heights;
-    const [i, tx] = axis(x, cell, columns);
-    const [j, ty] = axis(y, cell, rows);
-    const i1 = Math.min(i + 1, columns - 1);
-    const j1 = Math.min(j + 1, rows - 1);
-    const a = this.h(i, j) + (this.h(i1, j) - this.h(i, j)) * tx;
-    const b = this.h(i, j1) + (this.h(i1, j1) - this.h(i, j1)) * tx;
-    return a + (b - a) * ty;
+    return heightOn(this.heights, x, y);
   }
 
   /** The rise per yard of the ground at (x, y), in its steepest direction; 0 where the surface is level. */
   slopeAt(x: number, y: number): number {
-    const { cell, columns, rows } = this.heights;
-    const [i, tx] = axis(x, cell, columns);
-    const [j, ty] = axis(y, cell, rows);
-    const i1 = Math.min(i + 1, columns - 1);
-    const j1 = Math.min(j + 1, rows - 1);
-    const dx = between(x, cell, columns)
-      ? ((this.h(i1, j) - this.h(i, j)) * (1 - ty) + (this.h(i1, j1) - this.h(i, j1)) * ty) / cell : 0;
-    const dy = between(y, cell, rows)
-      ? ((this.h(i, j1) - this.h(i, j)) * (1 - tx) + (this.h(i1, j1) - this.h(i1, j)) * tx) / cell : 0;
-    return Math.sqrt(dx * dx + dy * dy);
+    return slopeOn(this.heights, x, y);
   }
 
   /** 'open', 'forest', 'rough', 'lake' or 'built-up': the ground cell containing (x, y); off the grid, the nearest. */

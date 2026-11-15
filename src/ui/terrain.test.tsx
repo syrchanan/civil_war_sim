@@ -6,43 +6,43 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { groundPaths, reliefRuns } from './MapView';
 import { createStore } from './store';
-import { generateTerrain, threshold } from './terrainGen';
+import { generateTerrain, groundOf, threshold } from './terrainGen';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe('store: terrain', () => {
-  it('an open field by default; a preset generates ground from the seed, shown before the battle', () => {
+  it('an open field by default; a type of ground generates it from the seed, shown before the battle', () => {
     const s = createStore(1863);
-    expect(s.terrainPreset.value).toBe('none');
+    expect(s.groundSpec.value).toBeNull();
     expect(s.terrain.value).toBeNull();
-    s.terrainPreset.value = 'hills';
-    expect(s.terrain.value!.toDict()).toEqual(generateTerrain('hills', 1863));
+    s.groundSpec.value = groundOf('two-ridges');
+    expect(s.terrain.value!.toDict()).toEqual(generateTerrain(groundOf('two-ridges'), 1863));
     s.seed.value = 7;
     expect(s.terrain.value!.meta.seed).toBe(7);
   });
 
   it('the battle starts on that ground, saves it, and opening a battle shows its own', () => {
     const s = createStore(1863);
-    s.terrainPreset.value = 'forest';
+    s.groundSpec.value = { ...groundOf('wilderness'), relief: 'hilly' };
     s.start();
-    expect(s.battle.value!.terrain!.toDict()).toEqual(generateTerrain('forest', 1863));
+    expect(s.battle.value!.terrain!.toDict()).toEqual(generateTerrain({ ...groundOf('wilderness'), relief: 'hilly' }, 1863));
     expect(s.terrain.value).toBe(s.battle.value!.terrain);
     const saved = s.download().text;
     const other = createStore(1);
     expect(other.open(saved)).toBeNull();
-    expect(other.terrain.value!.toDict()).toEqual(generateTerrain('forest', 1863));
-    expect(other.terrainPreset.value).toBe('forest');
+    expect(other.terrain.value!.toDict()).toEqual(s.battle.value!.terrain!.toDict());
+    expect(other.groundSpec.value).toEqual({ ...groundOf('wilderness'), relief: 'hilly' });
   });
 
   it('a battle without terrain opens as an open field', () => {
     const s = createStore(1863);
     s.start();
     const other = createStore(1);
-    other.terrainPreset.value = 'hills';
+    other.groundSpec.value = groundOf('two-ridges');
     other.open(s.download().text);
     expect(other.terrain.value).toBeNull();
-    expect(other.terrainPreset.value).toBe('none');
+    expect(other.groundSpec.value).toBeNull();
   });
 });
 
@@ -88,11 +88,17 @@ describe('the client', () => {
     const store = createStore(1863);
     render(<App store={store} />);
     expect(document.querySelector('.terrain')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'forest' } });
-    expect(store.terrainPreset.value).toBe('forest');
+    fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'wilderness' } });
+    expect(store.groundSpec.value).toEqual(groundOf('wilderness'));
+    fireEvent.change(screen.getByLabelText('Ground relief'), { target: { value: 'broken' } });
+    fireEvent.change(screen.getByLabelText('Ground cover'), { target: { value: 'mixed' } });
+    expect(store.groundSpec.value).toEqual({ type: 'wilderness', relief: 'broken', cover: 'mixed' });
+    fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'none' } });
+    expect(store.groundSpec.value).toBeNull();
+    expect(screen.queryByLabelText('Ground relief')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'wilderness' } });
     expect(document.querySelectorAll('.relief rect').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.woods .forest').length).toBe(1);
-    fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'mountains' } });
     expect(document.querySelectorAll('.woods .rough').length).toBe(1);
     const layers = screen.getByRole('group', { name: 'Map layers' });
     fireEvent.click(within(layers).getByLabelText('Relief'));
@@ -109,7 +115,7 @@ describe('the client', () => {
 
   it('a unit\'s label says the height and ground it stands on', () => {
     const store = createStore(1863);
-    store.terrainPreset.value = 'hills';
+    store.groundSpec.value = groundOf('ridge-line');
     render(<App store={store} />);
     const t = store.terrain.value!;
     const u = store.mapUnits.value[0];

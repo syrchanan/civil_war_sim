@@ -9,7 +9,7 @@ import { bigArmies, groupByOrg, UNATTACHED, unitsIn } from './bigBattle';
 import { blockSize, defaultZoneDepth, FIELD_PRESETS, linesNeeded, suggestField, zoneBand } from './field';
 import { SETUP_VERSION } from './setupFile';
 import { createStore, fitInField, MIN_VIEW, type Store } from './store';
-import { generateTerrain } from './terrainGen';
+import { generateTerrain, groundOf } from './terrainGen';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -53,10 +53,10 @@ describe('field helpers', () => {
   });
 
   it('a large field\'s heights keep about a hundred cells across; its ground stays 20 yd', () => {
-    const t = generateTerrain('hills', 7, LARGE);
+    const t = generateTerrain(groundOf('ridge-line'), 7, LARGE);
     expect([t.heights.cell, t.heights.columns, t.heights.rows]).toEqual([80, 100, 60]);
     expect(t.ground.cell).toBe(20);
-    expect(generateTerrain('hills', 7).heights.cell).toBe(20);
+    expect(generateTerrain(groundOf('ridge-line'), 7).heights.cell).toBe(20);
   });
 });
 

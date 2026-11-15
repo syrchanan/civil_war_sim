@@ -4,7 +4,9 @@ export { ValueError } from './errors';
 export { exp, log } from './fdlibm';
 export { breakFraction, breakScale, MoraleState } from './morale';
 export { cosDeg, sinDeg } from './trig';
-export { decodeRuns, encodeRuns, GROUND, Terrain } from './terrain';
+export {
+  decodeRuns, encodeRuns, GROUND, heightOn, LANDFORM_LINES, LOWERED, slopeOn, Terrain,
+} from './terrain';
 export type { Ground, GroundCode, LandformData, LandformKind, LineData, Point2, TerrainData } from './terrain';
 export {
   AftermathParams, BattleParams, ChargeParams, CombatParams, FlankParams, FlightParams, MatchupParams, MoraleParams,

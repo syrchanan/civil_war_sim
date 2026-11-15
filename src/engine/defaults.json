@@ -423,77 +423,217 @@
   "terrain": {
     "cell": 20,
     "heights_across": 100,
-    "yards_per_unit": 6.67,
-    "feet_per_yard": 3,
-    "presets": {
-      "flat": {
-        "forest_share": 0.1,
-        "rough_share": 0.03
+    "types": {
+      "ridge-line": {
+        "name": "A ridge line",
+        "relief": "hilly",
+        "cover": "mixed"
       },
-      "hills": {
-        "forest_share": 0.15,
-        "rough_share": 0.08
+      "two-ridges": {
+        "name": "Two ridges and a valley",
+        "relief": "hilly",
+        "cover": "mixed"
       },
-      "forest": {
-        "forest_share": 0.4,
-        "rough_share": 0.05
+      "river-bluffs": {
+        "name": "River bluffs",
+        "relief": "hilly",
+        "cover": "open"
       },
-      "badlands": {
-        "forest_share": 0.03,
-        "rough_share": 0.25
+      "rolling-farmland": {
+        "name": "Rolling farmland",
+        "relief": "rolling",
+        "cover": "open"
       },
-      "mountains": {
-        "forest_share": 0.2,
-        "rough_share": 0.15
+      "wilderness": {
+        "name": "The wilderness",
+        "relief": "rolling",
+        "cover": "wooded"
+      },
+      "custom": {
+        "name": "Custom",
+        "relief": "rolling",
+        "cover": "mixed"
       }
     },
+    "relief": {
+      "flat": {
+        "noise": 1,
+        "ridge": [
+          2,
+          4
+        ],
+        "swell": [
+          1,
+          2
+        ],
+        "spread": [
+          150,
+          300
+        ],
+        "count": {
+          "ridges": 0,
+          "hills": 1,
+          "valleys": 1,
+          "swells": 4
+        },
+        "rough_bonus": 0
+      },
+      "rolling": {
+        "noise": 2,
+        "ridge": [
+          5,
+          10
+        ],
+        "swell": [
+          2,
+          4
+        ],
+        "spread": [
+          150,
+          350
+        ],
+        "count": {
+          "ridges": 1,
+          "hills": 2,
+          "valleys": 1,
+          "swells": 4
+        },
+        "rough_bonus": 0
+      },
+      "hilly": {
+        "noise": 3,
+        "ridge": [
+          10,
+          20
+        ],
+        "swell": [
+          3,
+          6
+        ],
+        "spread": [
+          120,
+          300
+        ],
+        "count": {
+          "ridges": 2,
+          "hills": 3,
+          "valleys": 2,
+          "swells": 3
+        },
+        "rough_bonus": 0.02
+      },
+      "broken": {
+        "noise": 5,
+        "ridge": [
+          15,
+          30
+        ],
+        "swell": [
+          4,
+          8
+        ],
+        "spread": [
+          80,
+          200
+        ],
+        "count": {
+          "ridges": 2,
+          "hills": 5,
+          "valleys": 3,
+          "swells": 3
+        },
+        "rough_bonus": 0.08
+      }
+    },
+    "cover": {
+      "open": {
+        "forest_share": 0.05,
+        "rough_share": 0.02
+      },
+      "mixed": {
+        "forest_share": 0.15,
+        "rough_share": 0.05
+      },
+      "wooded": {
+        "forest_share": 0.4,
+        "rough_share": 0.05
+      }
+    },
+    "noise_scale": 400,
     "forest_scale": 260,
     "rough_scale": 120,
-    "elevation": {
-      "flat": {
-        "octaves": 2,
-        "persistence": 0.3,
-        "lacunarity": 2.0,
-        "scale": 150.0,
-        "base_elevation": 50.0,
-        "elevation_range": 20.0,
-        "exponent": 1.0
-      },
-      "hills": {
-        "octaves": 4,
-        "persistence": 0.45,
-        "lacunarity": 2.0,
-        "scale": 70.0,
-        "base_elevation": 50.0,
-        "elevation_range": 60.0,
-        "exponent": 1.2
-      },
-      "forest": {
-        "octaves": 3,
-        "persistence": 0.45,
-        "lacunarity": 2.0,
-        "scale": 75.0,
-        "base_elevation": 50.0,
-        "elevation_range": 40.0,
-        "exponent": 1.0
-      },
-      "badlands": {
-        "octaves": 5,
-        "persistence": 0.7,
-        "lacunarity": 3.0,
-        "scale": 35.0,
-        "base_elevation": 50.0,
-        "elevation_range": 100.0,
-        "exponent": 2.2
-      },
-      "mountains": {
-        "octaves": 6,
-        "persistence": 0.6,
-        "lacunarity": 2.5,
-        "scale": 40.0,
-        "base_elevation": 50.0,
-        "elevation_range": 150.0,
-        "exponent": 1.8
+    "follow": {
+      "wood_height": 0.3,
+      "wood_slope": 0.3,
+      "rock_height": 0.2,
+      "rock_slope": 0.5,
+      "slope_ref": 0.2
+    },
+    "basin_min_cells": 12,
+    "basin_min_depth": 1.5,
+    "cliff_slope": 0.4,
+    "name_min_rise": 6,
+    "names": {
+      "surnames": [
+        "Hall",
+        "Weikert",
+        "Rose",
+        "Spangler",
+        "Trostle",
+        "Sherfy",
+        "Codori",
+        "Bliss",
+        "Rummel",
+        "Hummelbaugh",
+        "McPherson",
+        "Herbst",
+        "Wentz",
+        "Bushman",
+        "Slyder",
+        "Snyder",
+        "Benner",
+        "Brinkerhoff",
+        "Crawford",
+        "Henry",
+        "Chinn",
+        "Dogan",
+        "Mumma",
+        "Roulette",
+        "Piper",
+        "Poffenberger",
+        "Sherrick",
+        "Otto",
+        "Lacy",
+        "Chancellor",
+        "Hazel",
+        "Catharine",
+        "Tapp",
+        "Ellwood",
+        "Hawkins",
+        "Burnside",
+        "Pry",
+        "Newcomer",
+        "Nicodemus",
+        "Miller"
+      ],
+      "forms": {
+        "ridge": [
+          "{s} Ridge",
+          "{s}'s Ridge"
+        ],
+        "hill": [
+          "{s}'s Hill",
+          "{s} Knob",
+          "{s} Hill"
+        ],
+        "plateau": [
+          "{s} Heights",
+          "{s}'s Plateau"
+        ],
+        "valley": [
+          "{s} Hollow",
+          "{s}'s Valley"
+        ]
       }
     }
   }

@@ -11,9 +11,9 @@ import { save } from './FileBar';
 import { blockSize, FIELD_PRESETS, suggestField } from './field';
 import { clockText } from './format';
 import type { Store } from './store';
-import { TERRAIN_PRESETS } from './terrainGen';
+import { COVERS, GROUND_TYPES, groundOf, RELIEFS, typeName } from './terrainGen';
 
-const presetName = (p: string) => p[0].toUpperCase() + p.slice(1);
+const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 
 /** '1:00 to 5:00 pm' for the rounds planned; null without a start clock or a fixed number of rounds. */
 export function daySpan(clock: string | null, roundLength: number, rounds: number | null): string | null {
@@ -60,15 +60,35 @@ function TheDay({ store }: { store: Store }) {
 }
 
 function TheGround({ store }: { store: Store }) {
+  const spec = store.groundSpec.value;
   return (
     <section class="setup-card">
       <h3>The ground</h3>
       <label>Ground
-        <select aria-label="Ground" value={store.terrainPreset.value} onChange={(e) => { store.terrainPreset.value = e.currentTarget.value; }}>
+        <select aria-label="Ground" value={spec?.type ?? 'none'} onChange={(e) => {
+          const type = e.currentTarget.value;
+          store.groundSpec.value = type === 'none' ? null : groundOf(type);
+        }}>
           <option value="none">Open field</option>
-          {TERRAIN_PRESETS.map((p) => <option value={p}>{presetName(p)}</option>)}
+          {GROUND_TYPES.map((t) => <option value={t}>{typeName(t)}</option>)}
         </select>
       </label>
+      {spec !== null && (
+        <div class="pair">
+          <label>Relief
+            <select aria-label="Ground relief" value={spec.relief}
+              onChange={(e) => { store.groundSpec.value = { ...spec, relief: e.currentTarget.value }; }}>
+              {RELIEFS.map((r) => <option value={r}>{cap(r)}</option>)}
+            </select>
+          </label>
+          <label>Cover
+            <select aria-label="Ground cover" value={spec.cover}
+              onChange={(e) => { store.groundSpec.value = { ...spec, cover: e.currentTarget.value }; }}>
+              {COVERS.map((c) => <option value={c}>{cap(c)}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       <div class="pair">
         <label>Seed
           <input aria-label="Seed" type="number" min="0" class="num" value={numberText(store.seed.value)}
@@ -76,7 +96,7 @@ function TheGround({ store }: { store: Store }) {
         </label>
         <button onClick={() => store.newSeed()}>New seed</button>
       </div>
-      <p class="note">The seed draws the ground and the battle's dice.</p>
+      <p class="note">A type of ground sets its relief and cover to start from. The seed draws the ground and the battle's dice.</p>
     </section>
   );
 }

@@ -23,7 +23,7 @@ import {
 } from './field';
 import { type LayerKey, type Layers, loadLayers, saveLayers } from './mapLayers';
 import { NEW_REVIEW, readSetup, type Review, SETUP_FORMAT, SETUP_VERSION, type Setup } from './setupFile';
-import { generateTerrain, TERRAIN_PRESETS } from './terrainGen';
+import { generateTerrain, type GroundSpec, groundProblem } from './terrainGen';
 import { clockText } from './format';
 
 export type UnitType = 'inf' | 'cav' | 'art';
@@ -234,7 +234,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   // player: the side and real battle tag of the player file being planned on (null: a full battle file)
   const playerFileInfo = signal<{ side: 0 | 1; tag: string } | null>(null);
   const guesses = signal<Record<string, { size: number; stats: string }>>({}); // player: guesses about enemy units
-  const terrainPreset = signal<string>('none'); // the ground for a new battle: 'none' (an open field) or a preset
+  const groundSpec = signal<GroundSpec | null>(null); // the ground for a new battle: null (an open field) or a spec
   // the admin's plan for the day, set up before the battle
   const battleName = signal('');
   const startClock = signal<string | null>('13:00');
@@ -300,12 +300,12 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     0: zoneBand(0, finite(zoneDepth.value[0]), fieldSize.value), 1: zoneBand(1, finite(zoneDepth.value[1]), fieldSize.value),
   }));
 
-  /** The ground on the map: the battle's own; before the battle, generated from the preset and the seed. */
+  /** The ground on the map: the battle's own; before the battle, generated from the spec and the seed. */
   const terrain = computed<Terrain | null>(() => {
     revision.value;
     if (battle.value !== null) return battle.value.terrain;
-    if (terrainPreset.value === 'none') return null;
-    return new Terrain(generateTerrain(terrainPreset.value, seedSignal.value, fieldSize.value));
+    if (groundSpec.value === null) return null;
+    return new Terrain(generateTerrain(groundSpec.value, seedSignal.value, fieldSize.value));
   });
 
   /** The side whose details are hidden: the enemy, when planning from a player file. */
@@ -1128,7 +1128,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   function setupDownload(): { name: string; text: string } {
     const setup: Setup & { format: string; version: number } = {
       format: SETUP_FORMAT, version: SETUP_VERSION, name: battleName.value, sides: [...sides.value],
-      seed: seedSignal.value, ground: terrainPreset.value, round_length: duration.value,
+      seed: seedSignal.value, ground: groundSpec.value === null ? null : { ...groundSpec.value }, round_length: duration.value,
       rounds_planned: roundsPlanned.value, start_clock: startClock.value, zone_depth: [...zoneDepth.value],
       field: { ...fieldSize.value },
       units: structuredClone(units.value), review: structuredClone(review.value),
@@ -1142,7 +1142,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     battleName.value = setup.name;
     sides.value = setup.sides;
     seedSignal.value = setup.seed;
-    terrainPreset.value = setup.ground === 'none' || TERRAIN_PRESETS.includes(setup.ground) ? setup.ground : 'none';
+    groundSpec.value = setup.ground;
     duration.value = setup.round_length;
     roundsPlanned.value = setup.rounds_planned;
     startClock.value = setup.start_clock;
@@ -1192,8 +1192,10 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
       org: { ...u.org }, // toDict always writes it
     }));
     battle.value = b;
-    const preset = b.terrain?.meta.preset;
-    terrainPreset.value = typeof preset === 'string' && TERRAIN_PRESETS.includes(preset) ? preset : 'none';
+    // the spec the ground was generated from, if it says so
+    const m = (b.terrain?.meta ?? {}) as Partial<GroundSpec>;
+    const spec = { type: m.type, relief: m.relief, cover: m.cover } as GroundSpec;
+    groundSpec.value = groundProblem(spec) === null ? spec : null;
     mapRound.value = null;
     newRound();
     playerFileInfo.value = file;
@@ -1425,7 +1427,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     chooseAction, cancelTargeting, mode: modeSignal, playerSide, effectiveOrders, isAssumed, resetAssumption,
     estimate, runEstimate, planDownload, loadPlans, playerFileDownload, playerFileInfo, hiddenSide, fogSide, guesses, setGuess,
     modifiers, setModifier, plansLoaded, orderSources, withoutOrders, canRally, sideModifiers, setSideModifier, rangeOf,
-    layers, setLayer, focusedUnit, selectUnit, arcOf, terrainPreset, terrain, seenNow, lastSeenRound,
+    layers, setLayer, focusedUnit, selectUnit, arcOf, groundSpec, terrain, seenNow, lastSeenRound,
     addUnit, updateUnit, removeUnit, clearUnits, armyDownload, loadArmy, renameSide, newSeed, start, reset, touch, targetsFor, setOrder,
   };
 }
