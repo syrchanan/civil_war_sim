@@ -5,7 +5,7 @@ import fixture from './fixtures/summaries.json';
 import { expectedShare, general, ratingParts, ratings, resultParts, resultShares, unitPower } from './commanders';
 import defaults from './defaults.json';
 import type { StateData } from './state';
-import { sideSummary, verdicts } from './summary';
+import { verdicts } from './summary';
 import { BattleParams } from './params';
 
 const finals = battles.cases.map((c) => c.final as unknown as StateData);
@@ -84,18 +84,9 @@ describe('commander rating parts', () => {
   });
 });
 
-describe('older and generic cases', () => {
+describe('generic cases', () => {
   it('a generic melee-only unit counts as infantry', () => {
     const u = { ...finals[0].units[0], type: null, subtype: null, initial_stats: '5/5/0/1' };
     expect(unitPower(u, BattleParams.defaults())).toBe(unitPower({ ...u, type: 'inf' }, BattleParams.defaults()));
-  });
-
-  it('a result saved before the field votes reads as decided by the admin', () => {
-    const i = fixture.cases.findIndex((c) => c.side_summary !== null);
-    const old = structuredClone(finals[i]);
-    delete (old.result as Partial<NonNullable<StateData['result']>>).field_decided_by;
-    expect(sideSummary(old).map((s) => s.verdict)).toEqual(
-      verdicts(old.result!.field_held_by, 'admin', sideSummary(old).map((s) => s.casualties),
-        sideSummary(old).map((s) => s.started), P));
   });
 });

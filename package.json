@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "check": "tsc --noEmit && vitest run --coverage"
+    "check": "tsc --noEmit && vitest run --coverage",
+    "fixtures:record": "vitest run --mode record src/engine/fixtures/record.test.ts"
   },
   "devDependencies": {
     "@testing-library/preact": "3.2.4",
