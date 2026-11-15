@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './App';
-import { groundPaths, reliefRuns } from './MapView';
+import { groundPaths, lineRuns, reliefRuns } from './MapView';
 import { createStore } from './store';
 import { generateTerrain, groundOf, threshold } from './terrainGen';
 
@@ -83,6 +83,16 @@ describe('ground runs and the woods threshold', () => {
   });
 });
 
+describe('line runs', () => {
+  it('a line\'s stretches of one depth or profile, each a path; one path for a line with neither', () => {
+    const river = { id: 'r', kind: 'river' as const, points: [[0, 0], [10, 0], [20, 0], [30, 5]] as [number, number][],
+      depth: ['deep' as const, 'deep' as const, 'shallow' as const], width: 30 };
+    expect(lineRuns(river)).toEqual([{ kind: 'deep', d: 'M0 0L10 0L20 0' }, { kind: 'shallow', d: 'M20 0L30 5' }]);
+    expect(lineRuns({ id: 'c', kind: 'cliff', points: [[0, 0], [5, 5], [9, 9]] })).toEqual([{ kind: '', d: 'M0 0L5 5L9 9' }]);
+    expect(lineRuns({ id: 'k', kind: 'railway', points: [[0, 0], [5, 0]], profile: ['cut'] })).toEqual([{ kind: 'cut', d: 'M0 0L5 0' }]);
+  });
+});
+
 describe('the client', () => {
   it('picks the ground before the battle, and draws relief and woods as layers', () => {
     const store = createStore(1863);
@@ -104,7 +114,7 @@ describe('the client', () => {
     const layers = screen.getByRole('group', { name: 'Map layers' });
     fireEvent.click(within(layers).getByLabelText('Relief'));
     expect(document.querySelector('.relief')).toBeNull();
-    fireEvent.click(within(layers).getByLabelText('Woods and rough ground'));
+    fireEvent.click(within(layers).getByLabelText('Woods, rough ground and towns'));
     expect(document.querySelector('.woods')).toBeNull();
     act(() => { store.setLayer('relief', true); });
     // scoped: a role query over the whole page walks every relief cell, too slow under coverage
@@ -112,6 +122,23 @@ describe('the client', () => {
     fireEvent.click(within(setup).getByRole('button', { name: 'Start battle' }));
     expect(screen.queryByLabelText('Ground')).toBeNull();               // fixed once the battle starts
     expect(document.querySelectorAll('.relief rect').length).toBeGreaterThan(0);
+  });
+
+  it('draws the water as a layer: lakes, a river at its width with its fords, streams; cliffs with the relief', () => {
+    const store = createStore(1863);
+    store.groundSpec.value = groundOf('river-bluffs');
+    render(<App store={store} />);
+    const river = store.terrain.value!.lines.find((l) => l.kind === 'river')!;
+    const drawn = document.querySelector('.water .river.deep')!;
+    expect(drawn.getAttribute('stroke-width')).toBe(String(river.width));
+    expect(document.querySelectorAll('.water .river.shallow').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.water .stream').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.relief .cliff')).toHaveLength(1);
+    const layers = screen.getByRole('group', { name: 'Map layers' });
+    fireEvent.click(within(layers).getByLabelText('Water'));
+    expect(document.querySelector('.water')).toBeNull();
+    act(() => { store.groundSpec.value = { ...groundOf('custom'), water: 'streams' }; store.setLayer('water', true); });
+    expect(document.querySelectorAll('.water .lake').length).toBe(1);
   });
 
   it('a unit\'s label says the height and ground it stands on', () => {

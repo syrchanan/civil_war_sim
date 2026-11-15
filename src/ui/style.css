@@ -25,6 +25,9 @@
   --forest: #4f6b3a;
   --rough: #8a6d45;
   --lake: #6f8ea3;
+  --water: #4f7590;
+  --water-shallow: #8fb0c4;
+  --cliff: #5b4a2e;
   --built-up: #7a6a58;
   --display: 'IM Fell English SC', Georgia, serif;
   --body: 'Source Serif 4 Variable', Georgia, serif;
@@ -190,7 +193,14 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .relief .band-7 { fill-opacity: 0.4; }
 .woods .forest { fill: var(--forest); fill-opacity: 0.45; }
 .woods .rough { fill: var(--rough); fill-opacity: 0.35; }
-.woods .lake { fill: var(--lake); fill-opacity: 0.6; }
+.water .lake { fill: var(--lake); fill-opacity: 0.6; }
+.water .river, .water .stream { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.terrain .river, .terrain .stream, .terrain .cliff { shape-rendering: geometricPrecision; }
+.water .river { stroke: var(--water); stroke-opacity: 0.8; }
+.water .river.shallow { stroke: var(--water-shallow); }
+.water .stream { stroke: var(--water); stroke-width: calc(5px * var(--k, 1)); }
+.water .stream.shallow { stroke: var(--water-shallow); stroke-dasharray: calc(14px * var(--k, 1)) calc(6px * var(--k, 1)); }
+.relief .cliff { fill: none; stroke: var(--cliff); stroke-width: calc(8px * var(--k, 1)); stroke-dasharray: calc(2px * var(--k, 1)) calc(5px * var(--k, 1)); }
 .woods .built-up { fill: var(--built-up); fill-opacity: 0.45; }
 /* the layers panel */
 .map-layers { margin-bottom: 0.5rem; }

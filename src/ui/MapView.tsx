@@ -12,7 +12,7 @@ import { Component, type JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
-import { GROUND, type Ground, type GroundCode, type Terrain, type TerrainData } from '../engine';
+import { GROUND, type Ground, type GroundCode, type LineData, type Terrain, type TerrainData } from '../engine';
 import {
   arcPath, bearing, declutter, FIELD, type LabelBox, moveEdge, moveZone, type Point, turned, type ZoneEdgeName, type ZoneRect,
 } from './field';
@@ -167,14 +167,40 @@ export function groundPaths(t: { cell: number; columns: number; rows: number; gr
     .map((code) => ({ kind: GROUND[code], d: paths.get(code)! }));
 }
 
+/**
+ * A line's stretches of one kind, each an SVG path: runs of consecutive segments with the same depth or profile
+ * (one run for a line with neither), so a ford or a cutting can be drawn apart.
+ */
+export function lineRuns(line: LineData): { kind: string; d: string }[] {
+  const per = line.depth ?? line.profile;
+  const runs: { kind: string; d: string }[] = [];
+  line.points.slice(1).forEach((p, k) => {
+    const kind = per === undefined ? '' : per[k];
+    const last = runs[runs.length - 1];
+    if (last !== undefined && last.kind === kind) last.d += `L${p[0]} ${p[1]}`;
+    else runs.push({ kind, d: `M${line.points[k][0]} ${line.points[k][1]}L${p[0]} ${p[1]}` });
+  });
+  return runs;
+}
+
+interface TerrainProps {
+  terrain: Terrain;
+  relief: boolean;
+  woods: boolean;
+  water: boolean;
+}
+
 /** The ground, drawn once per terrain and layer choice (thousands of cells: not redrawn on every move). */
-class TerrainLayer extends Component<{ terrain: Terrain; relief: boolean; woods: boolean }> {
-  shouldComponentUpdate(next: { terrain: Terrain; relief: boolean; woods: boolean }): boolean {
-    return next.terrain !== this.props.terrain || next.relief !== this.props.relief || next.woods !== this.props.woods;
+class TerrainLayer extends Component<TerrainProps> {
+  shouldComponentUpdate(next: TerrainProps): boolean {
+    const p = this.props;
+    return next.terrain !== p.terrain || next.relief !== p.relief || next.woods !== p.woods || next.water !== p.water;
   }
 
   render() {
-    const { terrain: t, relief, woods } = this.props;
+    const { terrain: t, relief, woods, water } = this.props;
+    const ground = groundPaths({ ...t.groundGrid, ground: t.cells });
+    const lines = (kind: string) => t.lines.filter((l) => l.kind === kind);
     return (
       <g class="terrain">
         {relief && (
@@ -182,11 +208,15 @@ class TerrainLayer extends Component<{ terrain: Terrain; relief: boolean; woods:
             {reliefRuns(t.heights, RELIEF_BANDS).map((r) => (
               <rect class={`band-${r.band}`} x={r.x} y={r.y} width={r.width} height={t.heights.cell} />
             ))}
+            {lines('cliff').map((l) => <path class="cliff" d={lineRuns(l)[0].d} />)}
           </g>
         )}
-        {woods && (
-          <g class="woods">
-            {groundPaths({ ...t.groundGrid, ground: t.cells }).map((p) => <path class={p.kind} d={p.d} />)}
+        {woods && <g class="woods">{ground.filter((p) => p.kind !== 'lake').map((p) => <path class={p.kind} d={p.d} />)}</g>}
+        {water && (
+          <g class="water">
+            {ground.filter((p) => p.kind === 'lake').map((p) => <path class="lake" d={p.d} />)}
+            {lines('river').map((l) => lineRuns(l).map((r) => <path class={`river ${r.kind}`} d={r.d} stroke-width={l.width} />))}
+            {lines('stream').map((l) => lineRuns(l).map((r) => <path class={`stream ${r.kind}`} d={r.d} />))}
           </g>
         )}
       </g>
@@ -685,7 +715,7 @@ export function MapView({ store }: { store: Store }) {
               }}
               onPointerUp={() => { pan.current = null; }} />
             {store.terrain.value !== null && (
-              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} />
+              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} water={layers.water} />
             )}
             {layers.grid && gridX.map((x) => <line class="field-grid" x1={x} x2={x} y1={0} y2={field.height} />)}
             {layers.grid && gridY.map((y) => <line class="field-grid" x1={0} x2={field.width} y1={y} y2={y} />)}
