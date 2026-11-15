@@ -427,32 +427,38 @@
       "ridge-line": {
         "name": "A ridge line",
         "relief": "hilly",
-        "cover": "mixed"
+        "cover": "mixed",
+        "water": "streams"
       },
       "two-ridges": {
         "name": "Two ridges and a valley",
         "relief": "hilly",
-        "cover": "mixed"
+        "cover": "mixed",
+        "water": "streams"
       },
       "river-bluffs": {
         "name": "River bluffs",
         "relief": "hilly",
-        "cover": "open"
+        "cover": "open",
+        "water": "river"
       },
       "rolling-farmland": {
         "name": "Rolling farmland",
         "relief": "rolling",
-        "cover": "open"
+        "cover": "open",
+        "water": "streams"
       },
       "wilderness": {
         "name": "The wilderness",
         "relief": "rolling",
-        "cover": "wooded"
+        "cover": "wooded",
+        "water": "streams"
       },
       "custom": {
         "name": "Custom",
         "relief": "rolling",
-        "cover": "mixed"
+        "cover": "mixed",
+        "water": "streams"
       }
     },
     "relief": {
@@ -559,6 +565,23 @@
         "rough_share": 0.05
       }
     },
+    "water": {
+      "dry": {
+        "lakes": false,
+        "streams": false,
+        "river": false
+      },
+      "streams": {
+        "lakes": true,
+        "streams": true,
+        "river": false
+      },
+      "river": {
+        "lakes": true,
+        "streams": true,
+        "river": true
+      }
+    },
     "noise_scale": 400,
     "forest_scale": 260,
     "rough_scale": 120,
@@ -633,8 +656,37 @@
         "valley": [
           "{s} Hollow",
           "{s}'s Valley"
+        ],
+        "river": [
+          "{s} River",
+          "{s} Creek"
+        ],
+        "stream": [
+          "{s} Run",
+          "{s} Branch",
+          "{s} Creek"
         ]
       }
-    }
+    },
+    "lake_min_depth": 0.3,
+    "river_width": [
+      20,
+      50
+    ],
+    "river_fords": [
+      1,
+      3
+    ],
+    "river_offset": [
+      60,
+      150
+    ],
+    "river_segment": 100,
+    "stream_min_area": 120000,
+    "stream_deep_share": 0.2,
+    "stream_segment": 40,
+    "stream_min_length": 300,
+    "stream_max": 6,
+    "stream_name_min_length": 600
   }
 }

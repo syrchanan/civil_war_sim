@@ -123,7 +123,7 @@ describe('store: the setup file', () => {
   it('saves the day, the ground, the zones and the armies, and opens again', () => {
     const s = createStore(1863);
     s.battleName.value = 'The Battle of Example Ridge!';
-    s.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed' };
+    s.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams' };
     s.duration.value = 45;
     s.roundsPlanned.value = 6;
     s.startClock.value = '09:30';
@@ -133,7 +133,7 @@ describe('store: the setup file', () => {
     expect(file.name).toBe('setup-the-battle-of-example-ridge.json');
     const data = JSON.parse(file.text);
     expect(data).toMatchObject({
-      format: SETUP_FORMAT, version: SETUP_VERSION, name: 'The Battle of Example Ridge!', seed: 1863, ground: { type: 'ridge-line', relief: 'hilly', cover: 'mixed' },
+      format: SETUP_FORMAT, version: SETUP_VERSION, name: 'The Battle of Example Ridge!', seed: 1863, ground: { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams' },
       round_length: 45, rounds_planned: 6, start_clock: '09:30', zones: [zoneBand(0, 250), zoneBand(1, DEFAULT_ZONE_DEPTH)],
     });
 
@@ -142,7 +142,7 @@ describe('store: the setup file', () => {
     expect(t.open(file.text)).toBeNull();
     expect(t.battle.value).toBeNull();
     expect([t.battleName.value, t.groundSpec.value, t.duration.value, t.roundsPlanned.value, t.startClock.value,
-      t.zoneRects.value, t.seed.value]).toEqual(['The Battle of Example Ridge!', { type: 'ridge-line', relief: 'hilly', cover: 'mixed' }, 45, 6, '09:30',
+      t.zoneRects.value, t.seed.value]).toEqual(['The Battle of Example Ridge!', { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams' }, 45, 6, '09:30',
       [zoneBand(0, 250), zoneBand(1, DEFAULT_ZONE_DEPTH)], 1863]);
     expect(t.units.value).toEqual(s.units.value.map((u) => ({ ...u, org: u.org ?? {} })));
     expect(t.sides.value).toEqual(s.sides.value);
@@ -154,7 +154,7 @@ describe('store: the setup file', () => {
     s.startClock.value = null;
     expect(s.setupDownload().name).toBe('setup-battle.json');
     const t = createStore(1);
-    t.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed' };
+    t.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams' };
     expect(t.open(JSON.stringify(setupOf(s)))).toBeNull();
     expect([t.groundSpec.value, t.roundsPlanned.value, t.startClock.value]).toEqual([null, null, null]);
   });
@@ -163,10 +163,10 @@ describe('store: the setup file', () => {
     const data = setupOf(createStore(1863));
     const t = createStore(1);
     const open = (ground: unknown) => t.open(JSON.stringify({ ...data, ground }));
-    expect(open('hills')).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover}.');
-    expect(open(undefined)).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover}.');
-    expect(open({ type: 'custom', relief: 'flat' })).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover}.');
-    expect(open({ type: 'swamp', relief: 'flat', cover: 'open' })).toContain('Unknown type of ground swamp');
+    expect(open('hills')).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water}.');
+    expect(open(undefined)).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water}.');
+    expect(open({ type: 'custom', relief: 'flat', cover: 'open' })).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water}.');
+    expect(open({ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry' })).toContain('Unknown type of ground swamp');
   });
 
   it('says what is wrong with a setup file', () => {
@@ -180,7 +180,7 @@ describe('store: the setup file', () => {
       [{ sides: ['a'] }, 'The setup needs a name and two side names.'],
       [{ sides: ['a', 2] }, 'The setup needs a name and two side names.'],
       [{ seed: 'x' }, 'The setup needs a seed and a round length.'],
-      [{ ground: 1 }, 'The setup\'s ground must be empty (an open field) or {type, relief, cover}.'],
+      [{ ground: 1 }, 'The setup\'s ground must be empty (an open field) or {type, relief, cover, water}.'],
       [{ round_length: null }, 'The setup needs a seed and a round length.'],
       [{ rounds_planned: '4' }, 'Rounds planned and the start clock must be a number and a time, or empty.'],
       [{ start_clock: 13 }, 'Rounds planned and the start clock must be a number and a time, or empty.'],

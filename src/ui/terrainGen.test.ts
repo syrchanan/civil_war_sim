@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import defaults from '../engine/defaults.json';
 import { decodeRuns, Terrain, type TerrainData } from '../engine';
 import { FIELD } from './field';
-import { COVERS, generateTerrain, GROUND_TYPES, groundOf, groundProblem, gradientNoise, RELIEFS, typeName } from './terrainGen';
+import {
+  COVERS, generateTerrain, GROUND_TYPES, groundOf, groundProblem, gradientNoise, RELIEFS, typeName, WATERS,
+} from './terrainGen';
+import { lengthOf } from './water';
 
 const cfg = defaults.terrain;
 const cellsOf = (t: TerrainData) => decodeRuns(t.ground.runs, t.ground.columns * t.ground.rows);
@@ -28,13 +31,16 @@ describe('types of ground and their dials', () => {
     expect(RELIEFS).toEqual(['flat', 'rolling', 'hilly', 'broken']);
     expect(COVERS).toEqual(['open', 'mixed', 'wooded']);
     expect(typeName('ridge-line')).toBe('A ridge line');
-    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded' });
+    expect(WATERS).toEqual(['dry', 'streams', 'river']);
+    expect(groundOf('river-bluffs').water).toBe('river');
+    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'streams' });
   });
 
   it.each([
-    [{ type: 'swamp', relief: 'flat', cover: 'open' }, 'Unknown type of ground swamp'],
-    [{ type: 'custom', relief: 'alpine', cover: 'open' }, 'Unknown relief alpine'],
-    [{ type: 'custom', relief: 'flat', cover: 'jungle' }, 'Unknown cover jungle'],
+    [{ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry' }, 'Unknown type of ground swamp'],
+    [{ type: 'custom', relief: 'alpine', cover: 'open', water: 'dry' }, 'Unknown relief alpine'],
+    [{ type: 'custom', relief: 'flat', cover: 'jungle', water: 'dry' }, 'Unknown cover jungle'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'ocean' }, 'Unknown water ocean'],
   ])('refuses %j', (spec, message) => {
     expect(groundProblem(spec)).toContain(message);
     expect(() => generateTerrain(spec, 1)).toThrow(message);
@@ -93,15 +99,16 @@ describe('generated terrain', () => {
   it('significant landforms are named; river bluffs get a cliff', () => {
     expect(generateTerrain(RIDGE, 2).landforms[0].name).toMatch(/Ridge$/);
     const bluffs = generateTerrain(groundOf('river-bluffs'), 2);
-    expect(bluffs.lines.map((l) => l.kind)).toEqual(['cliff']);
-    expect(generateTerrain(groundOf('rolling-farmland'), 2).lines).toEqual([]);
+    const cliffs = (d: TerrainData) => d.lines.filter((l) => l.kind === 'cliff');
+    expect(cliffs(bluffs)).toHaveLength(1);
+    expect(cliffs(generateTerrain(groundOf('rolling-farmland'), 2))).toEqual([]);
   });
 
-  it('woods and rough ground take their cover\'s shares; broken relief adds rough ground', () => {
+  it('woods and rough ground take their cover\'s shares of the whole field, lakes or not; broken relief adds rough', () => {
     for (const cover of COVERS) {
       const want = cfg.cover[cover as keyof typeof cfg.cover];
       for (const relief of ['rolling', 'broken']) {
-        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover }, 11));
+        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover, water: 'streams' }, 11));
         const share = (code: string) => [...cells].filter((g) => g === code).length / cells.length;
         const bonus = cfg.relief[relief as keyof typeof cfg.relief].rough_bonus;
         expect(share('f')).toBeCloseTo(want.forest_share, 2);
@@ -111,7 +118,7 @@ describe('generated terrain', () => {
   });
 
   it('woods follow the landforms: more on the heights than in the low ground', () => {
-    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed' }, 4);
+    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed', water: 'dry' }, 4);
     const t = new Terrain(data);
     const cells = cellsOf(data);
     const top = Math.max(...data.heights.values);
@@ -129,7 +136,7 @@ describe('generated terrain', () => {
     const share = covers.wooded.forest_share;
     covers.wooded.forest_share = 1;
     try {
-      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded' }, 2, { width: 500, height: 500 })))
+      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'dry' }, 2, { width: 500, height: 500 })))
         .toBe('f'.repeat(625));
     } finally {
       covers.wooded.forest_share = share;
@@ -142,12 +149,59 @@ describe('generated terrain', () => {
     flat.noise = 0;
     flat.count = { ridges: 0, hills: 0, valleys: 0, swells: 0 };
     try {
-      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed' }, 1, { width: 500, height: 500 });
+      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed', water: 'dry' }, 1, { width: 500, height: 500 });
       expect(data.landforms).toEqual([]);
       expect(data.heights.values.every((h) => h === 0)).toBe(true);
       expect(cellsOf(data)).toContain('f');
     } finally {
       Object.assign(flat, saved);
+    }
+  });
+
+  it('water: dry has none; streams bring lakes and streams; a river crosses the field with a few fords', () => {
+    const dry = generateTerrain({ ...groundOf('custom'), water: 'dry' }, 1);
+    expect(dry.lines.filter((l) => l.kind !== 'cliff')).toEqual([]);
+    expect(cellsOf(dry)).not.toContain('l');
+    const wet = generateTerrain({ ...groundOf('custom'), water: 'streams' }, 1);
+    expect(cellsOf(wet)).toContain('l');
+    expect(wet.lines.some((l) => l.kind === 'stream')).toBe(true);
+    expect(wet.lines.some((l) => l.kind === 'river')).toBe(false);
+    for (const seed of [1, 2, 3]) {
+      const data = generateTerrain(groundOf('river-bluffs'), seed);
+      const river = data.lines.find((l) => l.kind === 'river')!;
+      expect(river.points[0][0]).toBe(0);
+      expect(river.points[river.points.length - 1][0]).toBe(FIELD.width);
+      expect(river.name).toMatch(/ (River|Creek)$/);
+      const fords = river.depth!.filter((d) => d === 'shallow').length;
+      expect(fords).toBeGreaterThanOrEqual(1);
+      expect(fords).toBeLessThanOrEqual(3);
+      expect(new Terrain(data).toDict()).toEqual(data); // every line valid
+    }
+  });
+
+  it('no woods or rocks on a lake; lakes are level water', () => {
+    const data = generateTerrain({ ...groundOf('custom'), water: 'streams' }, 1);
+    const t = new Terrain(data);
+    const cells = cellsOf(data);
+    const lakeHeights = new Set<number>();
+    for (let i = 0; i < cells.length; i++) {
+      if (cells[i] !== 'l') continue;
+      const x = ((i % data.ground.columns) + 0.5) * 20;
+      const y = (Math.floor(i / data.ground.columns) + 0.5) * 20;
+      expect(t.waterAt(x, y)).toBe('lake');
+      lakeHeights.add(t.heightAt(x, y));
+    }
+    // a lake's cells away from its shore share one level (bilinear reading blends the shore)
+    expect(Math.min(...lakeHeights)).toBeLessThan(Math.max(...data.heights.values));
+  });
+
+  it('long streams are named, short ones not; names never share a surname with a landform', () => {
+    const data = generateTerrain(groundOf('ridge-line'), 1);
+    const surname = (name: string) => name.split(/[ ']/)[0];
+    const named = [...data.landforms, ...data.lines].filter((l) => l.name !== undefined).map((l) => surname(l.name!));
+    expect(new Set(named).size).toBe(named.length);
+    for (const s of data.lines.filter((l) => l.kind === 'stream')) {
+      expect(s.name !== undefined).toBe(lengthOf(s.points) >= cfg.stream_name_min_length);
     }
   });
 });

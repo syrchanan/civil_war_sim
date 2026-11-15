@@ -92,7 +92,7 @@ export function bake(landforms: LandformData[], grid: Grid, base: (x: number, y:
 }
 
 /** A min-heap of [height, cell], ties broken by cell, so filling is the same every time. */
-class Heap {
+export class Heap {
   private items: [number, number][] = [];
 
   get size(): number {
@@ -137,7 +137,7 @@ class Heap {
   }
 }
 
-const neighbours = (i: number, columns: number, rows: number): number[] => {
+export const neighbours = (i: number, columns: number, rows: number): number[] => {
   const [c, r] = [i % columns, Math.floor(i / columns)];
   const out: number[] = [];
   if (c > 0) out.push(i - 1);
@@ -208,6 +208,34 @@ export interface Relief {
 const DEFAULT_AREA = 2000 * 1200;
 
 /**
+ * An axis across the field (mostly along x) at about `share` of its height: three points, tilted up to about ±8.5°
+ * (gentle enough that a ridge across the middle stays clear of the default zones, 30% deep) and bent a little.
+ */
+export function acrossField(share: number, field: FieldSize, rng: Rng): Point2[] {
+  const { width: W, height: H } = field;
+  const between = (lo: number, hi: number) => lo + (hi - lo) * rng.random();
+  const x0 = W * between(0, 0.15);
+  const x2 = W * between(0.85, 1);
+  const tilt = between(-0.15, 0.15);
+  const y = (x: number) => H * share + (x - W / 2) * tilt;
+  const xm = (x0 + x2) / 2;
+  return [[x0, y(x0)], [xm, y(xm) + H * between(-0.05, 0.05)], [x2, y(x2)]];
+}
+
+/** Each point moved `offset` yards to the left (negative: right) of the line, as drawn. */
+export function offsetLine(points: Point2[], offset: number): Point2[] {
+  return points.map((p, k) => {
+    const a = points[Math.max(0, k - 1)];
+    const b = points[Math.min(points.length - 1, k + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.sqrt(dx * dx + dy * dy);
+    // the left normal of (dx, dy), with y growing southwards, is (dy, -dx)
+    return [p[0] + (dy / len) * offset, p[1] - (dx / len) * offset];
+  });
+}
+
+/**
  * The landforms for a named type of ground (or 'custom', from the relief alone), placed across the field from the
  * seed's draws. Ridges run across the field, tilted a little and gently bent.
  */
@@ -222,16 +250,7 @@ export function layout(type: string, relief: Relief, rng: Rng, field: FieldSize)
   };
   const spread = () => between(...relief.spread);
   const ridgeRise = () => between(...relief.ridge);
-  /** A ridge (or valley) across the field at about `share` of its height: tilted up to about ±8.5°, bent a little. */
-  const across = (share: number): Point2[] => {
-    const x0 = W * between(0, 0.15);
-    const x2 = W * between(0.85, 1);
-    // gentle enough that a ridge across the middle stays clear of the default zones (30% deep)
-    const tilt = between(-0.15, 0.15);
-    const y = (x: number) => H * share + (x - W / 2) * tilt;
-    const xm = (x0 + x2) / 2;
-    return [[x0, y(x0)], [xm, y(xm) + H * between(-0.05, 0.05)], [x2, y(x2)]];
-  };
+  const across = (share: number) => acrossField(share, field, rng);
   const onAxis = (axis: Point2[], f: number): Point2 => {
     const [a, b, c] = axis;
     return f < 0.5 ? [a[0] + (b[0] - a[0]) * f * 2, a[1] + (b[1] - a[1]) * f * 2]
@@ -304,18 +323,23 @@ export interface Names {
   forms: Record<string, string[]>;
 }
 
+/** A name for a kind from a surname not yet used (taken from `left`), or null when there are no forms or surnames. */
+export function nameFor(kind: string, names: Names, left: string[], rng: Rng): string | null {
+  const forms = names.forms[kind];
+  if (forms === undefined || left.length === 0) return null;
+  const s = left.splice(Math.floor(rng.random() * left.length), 1)[0];
+  return forms[Math.floor(rng.random() * forms.length)].replace('{s}', s);
+}
+
 /**
  * Landforms of significance (rising at least `minRise` yards, of a kind with forms) named, each from a surname not
- * yet used on this field; the rest left unnamed.
+ * yet used on this field (taken from `left`, all the surnames unless given); the rest left unnamed.
  */
-export function nameLandforms(landforms: LandformData[], names: Names, minRise: number, rng: Rng): LandformData[] {
-  const left = [...names.surnames];
+export function nameLandforms(landforms: LandformData[], names: Names, minRise: number, rng: Rng,
+  left: string[] = [...names.surnames]): LandformData[] {
   return landforms.map((l) => {
-    const forms = names.forms[l.kind];
-    if (forms === undefined || l.rise < minRise || left.length === 0) return l;
-    const s = left.splice(Math.floor(rng.random() * left.length), 1)[0];
-    const form = forms[Math.floor(rng.random() * forms.length)];
-    return { ...l, name: form.replace('{s}', s) };
+    const name = l.rise < minRise ? null : nameFor(l.kind, names, left, rng);
+    return name === null ? l : { ...l, name };
   });
 }
 
@@ -332,16 +356,7 @@ export function cliffsOf(landforms: LandformData[], steepness: number): LineData
     if (l.rise / s < steepness) continue;
     // smootherstep falls fastest halfway down the slope
     const offset = s * ((l.top ?? 0) + (1 - (l.top ?? 0)) * 0.5);
-    const points: Point2[] = l.axis.map((p, k) => {
-      const a = l.axis[Math.max(0, k - 1)];
-      const b = l.axis[Math.min(l.axis.length - 1, k + 1)];
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const len = Math.sqrt(dx * dx + dy * dy);
-      // the left normal of (dx, dy), with y growing southwards, is (dy, -dx)
-      const [nx, ny] = steepLeft ? [dy / len, -dx / len] : [-dy / len, dx / len];
-      return [p[0] + nx * offset, p[1] + ny * offset];
-    });
+    const points = offsetLine(l.axis, steepLeft ? offset : -offset);
     // the ridge lies on the cliff's left when the face is on the ridge's right: same direction; else reversed
     cliffs.push({ id: `cliff-${l.id}`, kind: 'cliff', points: steepLeft ? points.reverse() : points });
   }

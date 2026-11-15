@@ -15,27 +15,30 @@ import { encodeRuns, heightOn, Rng, slopeOn, type TerrainData } from '../engine'
 import type { FieldSize } from '../engine';
 import { FIELD } from './field';
 import { bake, cliffsOf, fillHollows, layout, nameLandforms, type Relief } from './landforms';
+import { lakeDepths, nameWater, riverCourse, streams, type WaterSettings } from './water';
 
 const cfg = defaults.terrain;
 
-/** The ground for a new battle: a named type of ground and its two dials. */
+/** The ground for a new battle: a named type of ground and its three dials. */
 export interface GroundSpec {
   type: string;
   relief: string;
   cover: string;
+  water: string;
 }
 
 export const GROUND_TYPES: readonly string[] = Object.keys(cfg.types);
 export const RELIEFS: readonly string[] = Object.keys(cfg.relief);
 export const COVERS: readonly string[] = Object.keys(cfg.cover);
+export const WATERS: readonly string[] = Object.keys(cfg.water);
 
 /** A type's name to show ('A ridge line'). */
 export const typeName = (type: string): string => (cfg.types as Record<string, { name: string }>)[type].name;
 
 /** A type with its own default dials. */
 export function groundOf(type: string): GroundSpec {
-  const t = (cfg.types as Record<string, { relief: string; cover: string }>)[type];
-  return { type, relief: t.relief, cover: t.cover };
+  const t = (cfg.types as Record<string, { relief: string; cover: string; water: string }>)[type];
+  return { type, relief: t.relief, cover: t.cover, water: t.water };
 }
 
 /** What is wrong with a spec (an unknown type or dial), or null. */
@@ -43,6 +46,7 @@ export function groundProblem(spec: GroundSpec): string | null {
   if (!GROUND_TYPES.includes(spec.type)) return `Unknown type of ground ${spec.type}; one of ${GROUND_TYPES.join(', ')}.`;
   if (!RELIEFS.includes(spec.relief)) return `Unknown relief ${spec.relief}; one of ${RELIEFS.join(', ')}.`;
   if (!COVERS.includes(spec.cover)) return `Unknown cover ${spec.cover}; one of ${COVERS.join(', ')}.`;
+  if (!WATERS.includes(spec.water)) return `Unknown water ${spec.water}; one of ${WATERS.join(', ')}.`;
   return null;
 }
 
@@ -117,17 +121,28 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
   if (problem !== null) throw new Error(problem);
   const relief = (cfg.relief as unknown as Record<string, Relief>)[spec.relief];
   const cover = (cfg.cover as Record<string, { forest_share: number; rough_share: number }>)[spec.cover];
+  const water = (cfg.water as Record<string, { lakes: boolean; streams: boolean; river: boolean }>)[spec.water];
+  const settings = cfg as unknown as WaterSettings;
 
-  const placed = layout(spec.type, relief, new Rng((seed ^ 0x68e31da4) >>> 0), field);
-  const landforms = nameLandforms(placed, cfg.names, cfg.name_min_rise, new Rng((seed ^ 0x1b56c4e9) >>> 0));
+  const shaping = new Rng((seed ^ 0x68e31da4) >>> 0);
+  let placed = layout(spec.type, relief, shaping, field);
+  const course = water.river ? riverCourse(placed, spec.type, field, settings, shaping) : null;
+  if (course !== null) placed = [...placed, course.valley];
+  const naming = new Rng((seed ^ 0x1b56c4e9) >>> 0);
+  const surnames = [...cfg.names.surnames]; // one pool: a ridge and a creek never share a family's name
+  const landforms = nameLandforms(placed, cfg.names, cfg.name_min_rise, naming, surnames);
+
   const hCell = Math.max(cfg.cell, Math.round(field.width / cfg.heights_across));
   const hGrid = { cell: hCell, columns: Math.round(field.width / hCell), rows: Math.round(field.height / hCell) };
   const land = gradientNoise(seed);
   const gentle = { octaves: 3, persistence: 0.5, lacunarity: 2, scale: cfg.noise_scale };
   const baked = bake(landforms, hGrid, (x, y) => relief.noise * fbm(land, gentle, x, y));
-  const drained = fillHollows(baked, hGrid.columns, hGrid.rows, cfg.basin_min_cells, cfg.basin_min_depth);
-  const low = Math.min(...drained);
-  const heights = { ...hGrid, values: drained.map((v) => Math.round((v - low) * 10) / 10) };
+  // every hollow filled to where it spills; a lake's surface is that level, over the basin left as it was
+  const full = fillHollows(baked, hGrid.columns, hGrid.rows, Infinity, 0);
+  const drained = water.lakes ? fillHollows(baked, hGrid.columns, hGrid.rows, cfg.basin_min_cells, cfg.basin_min_depth) : full;
+  const depth = { ...hGrid, values: lakeDepths(drained, full) };
+  const low = Math.min(...full);
+  const heights = { ...hGrid, values: full.map((v) => Math.round((v - low) * 10) / 10) };
 
   const gGrid = { cell: cfg.cell, columns: Math.round(field.width / cfg.cell), rows: Math.round(field.height / cfg.cell) };
   const woods = gradientNoise((seed ^ 0x5bd1e995) >>> 0); // unsigned: seeds go up to 2^32 - 1
@@ -135,12 +150,15 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
   const patches = (scale: number) => ({ octaves: 3, persistence: 0.5, lacunarity: 2, scale });
   const top = Math.max(...heights.values);
   const f = cfg.follow;
+  const lake: boolean[] = [];
   const woodiness: number[] = [];
   const rockiness: number[] = [];
   for (let r = 0; r < gGrid.rows; r++) {
     for (let c = 0; c < gGrid.columns; c++) {
       const x = (c + 0.5) * cfg.cell;
       const y = (r + 0.5) * cfg.cell;
+      // the shore follows the basin smoothly, not the coarse heights cells
+      lake.push(heightOn(depth, x, y) > cfg.lake_min_depth);
       // woods to the slopes and heights (valleys left open as farmland), rocks to steep ground and knobs
       const h = top === 0 ? 0 : heightOn(heights, x, y) / top;
       const s = Math.min(1, slopeOn(heights, x, y) / f.slope_ref);
@@ -148,18 +166,27 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
       rockiness.push(fbm(rocks, patches(cfg.rough_scale), x, y) + f.rock_height * h + f.rock_slope * s);
     }
   }
+  // woods and rough ground take their shares of the whole field, from the land the lakes leave
   const n = woodiness.length;
-  const forestCut = threshold(woodiness, cover.forest_share);
-  const left = rockiness.filter((_, i) => woodiness[i] < forestCut);
-  // rough ground is its share of the whole field, taken from what the woods left
-  const roughShare = cover.rough_share + relief.rough_bonus;
-  const roughCut = threshold(left, Math.min(1, (roughShare * n) / Math.max(1, left.length)));
+  const share = (want: number, from: number) => Math.min(1, (want * n) / Math.max(1, from));
+  const dry = woodiness.filter((_, i) => !lake[i]);
+  const forestCut = threshold(dry, share(cover.forest_share, dry.length));
+  const open = rockiness.filter((_, i) => !lake[i] && woodiness[i] < forestCut);
+  const roughCut = threshold(open, share(cover.rough_share + relief.rough_bonus, open.length));
   let ground = '';
-  for (let i = 0; i < n; i++) ground += woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o';
+  for (let i = 0; i < n; i++) {
+    ground += lake[i] ? 'l' : woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o';
+  }
 
+  const flowing = new Rng((seed ^ 0x3c6ef372) >>> 0);
+  const river = course === null ? null : course.line;
+  const brooks = water.streams
+    ? streams(heights.values, hGrid, depth.values.map((d) => d > 0), river, settings, field, flowing) : [];
+  const watercourses = nameWater([...(river === null ? [] : [river]), ...brooks], cfg.names, surnames,
+    cfg.stream_name_min_length, naming);
   return {
     heights, ground: { ...gGrid, runs: encodeRuns(ground) },
-    lines: cliffsOf(landforms, cfg.cliff_slope), crossings: [], buildings: [], settlements: [], landforms,
-    meta: { ...spec, seed, edited: false },
+    lines: [...cliffsOf(landforms, cfg.cliff_slope), ...watercourses], crossings: [], buildings: [], settlements: [],
+    landforms, meta: { ...spec, seed, edited: false },
   };
 }

@@ -78,12 +78,13 @@ export function readSetup(data: Record<string, unknown>): Setup {
   let spec: GroundSpec | null = null;
   if (ground !== null) {
     const g = (ground ?? {}) as Record<string, unknown>;
-    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover].every(isText)) {
-      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover}.');
+    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover, g.water].every(isText)) {
+      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover, water}.');
     }
-    spec = { type: g.type as string, relief: g.relief as string, cover: g.cover as string };
-    const problem = groundProblem(spec);
+    const read = { type: g.type as string, relief: g.relief as string, cover: g.cover as string, water: g.water as string };
+    const problem = groundProblem(read);
     if (problem !== null) throw new Error(problem);
+    spec = read;
   }
   if (!(rounds === null || isNumber(rounds)) || !(clock === null || isText(clock))) {
     throw new Error('Rounds planned and the start clock must be a number and a time, or empty.');

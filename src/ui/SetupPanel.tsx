@@ -11,7 +11,7 @@ import { save } from './FileBar';
 import { blockSize, FIELD_PRESETS, suggestField } from './field';
 import { clockText } from './format';
 import type { Store } from './store';
-import { COVERS, GROUND_TYPES, groundOf, RELIEFS, typeName } from './terrainGen';
+import { COVERS, GROUND_TYPES, groundOf, RELIEFS, typeName, WATERS } from './terrainGen';
 
 const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 
@@ -87,6 +87,12 @@ function TheGround({ store }: { store: Store }) {
               {COVERS.map((c) => <option value={c}>{cap(c)}</option>)}
             </select>
           </label>
+          <label>Water
+            <select aria-label="Ground water" value={spec.water}
+              onChange={(e) => { store.groundSpec.value = { ...spec, water: e.currentTarget.value }; }}>
+              {WATERS.map((w) => <option value={w}>{cap(w)}</option>)}
+            </select>
+          </label>
         </div>
       )}
       <div class="pair">
@@ -96,7 +102,7 @@ function TheGround({ store }: { store: Store }) {
         </label>
         <button onClick={() => store.newSeed()}>New seed</button>
       </div>
-      <p class="note">A type of ground sets its relief and cover to start from. The seed draws the ground and the battle's dice.</p>
+      <p class="note">A type of ground sets its relief, cover and water to start from. The seed draws the ground and the battle's dice.</p>
     </section>
   );
 }

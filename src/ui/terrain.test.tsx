@@ -92,7 +92,8 @@ describe('the client', () => {
     expect(store.groundSpec.value).toEqual(groundOf('wilderness'));
     fireEvent.change(screen.getByLabelText('Ground relief'), { target: { value: 'broken' } });
     fireEvent.change(screen.getByLabelText('Ground cover'), { target: { value: 'mixed' } });
-    expect(store.groundSpec.value).toEqual({ type: 'wilderness', relief: 'broken', cover: 'mixed' });
+    fireEvent.change(screen.getByLabelText('Ground water'), { target: { value: 'river' } });
+    expect(store.groundSpec.value).toEqual({ type: 'wilderness', relief: 'broken', cover: 'mixed', water: 'river' });
     fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'none' } });
     expect(store.groundSpec.value).toBeNull();
     expect(screen.queryByLabelText('Ground relief')).toBeNull();
