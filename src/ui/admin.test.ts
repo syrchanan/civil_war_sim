@@ -36,7 +36,7 @@ describe('the battle tag', () => {
     plan.battle.tag = '0-1-2-3-4';
     expect(s.loadPlans([{ name: 'u.json', text: JSON.stringify(plan) }]))
       .toEqual(['u.json: these orders were made from an older copy of the battle; send the player the latest.']);
-    delete plan.battle.tag;                                     // files from before tags: accepted
+    delete plan.battle.tag;                                     // written by hand: accepted
     expect(s.loadPlans([{ name: 'u.json', text: JSON.stringify(plan) }])).toEqual([]);
   });
 });

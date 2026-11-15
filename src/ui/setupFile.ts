@@ -29,7 +29,7 @@ export interface Setup {
   rounds_planned: number | null;
   start_clock: string | null;
   zone_depth: [number, number]; // yards from each side's own edge
-  field: FieldSize; // left out of older setups: the default field
+  field: FieldSize;
   units: UnitDraft[];
   review: [Review, Review];
 }
@@ -54,7 +54,6 @@ function readUnit(u: Record<string, unknown>, n: number): UnitDraft {
 }
 
 function readReview(r: unknown): Review {
-  if (r === undefined) return { ...NEW_REVIEW };
   const v = (r ?? {}) as Record<string, unknown>;
   if (!(v.file === null || isText(v.file)) || !Array.isArray(v.lineProblems) || !v.lineProblems.every(isText)
     || typeof v.approved !== 'boolean' || typeof v.sentBack !== 'boolean' || !isText(v.note)) {
@@ -83,10 +82,11 @@ export function readSetup(data: Record<string, unknown>): Setup {
     throw new Error('The setup needs a zone depth for each side.');
   }
   if (!Array.isArray(units)) throw new Error('The setup needs a list of units.');
-  // the plan's own check: {width, height}, each 500 to 20000 yards
-  const field = data.field === undefined ? DEFAULT_FIELD : validatePlan({ field: data.field }).field ?? DEFAULT_FIELD;
-  const review = (data.review ?? []) as unknown[];
-  if (!Array.isArray(review)) throw new Error('The setup\'s review must be a list, one per side.');
+  if (data.field === undefined || data.field === null) throw new Error('The setup needs a field.');
+  // the plan's own check: {width, height}, each 500 to 20000 yards; it leaves out the default field
+  const field = validatePlan({ field: data.field }).field ?? DEFAULT_FIELD;
+  const review = data.review;
+  if (!Array.isArray(review) || review.length !== 2) throw new Error('The setup\'s review must be a list, one per side.');
   return {
     name, sides: [sides[0], sides[1]], seed, ground, round_length: length, rounds_planned: rounds, start_clock: clock,
     zone_depth: [depth[0], depth[1]], field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),

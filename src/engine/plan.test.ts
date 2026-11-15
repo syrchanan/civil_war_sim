@@ -2,7 +2,6 @@
 // planned; and the player file during deployment.
 import { describe, expect, it } from 'vitest';
 
-import reference from './fixtures/battle_state_v2.json';
 import referenceV3 from './fixtures/battle_state_v3.json';
 import { Battle, type UnitSpec } from './battle';
 import { RuntimeError, ValueError } from './errors';
@@ -134,16 +133,10 @@ describe('the state file', () => {
     expect(battleFromDict(JSON.parse(JSON.stringify(data))).toDict()).toEqual(data);
   });
 
-  it('version 2 still loads: no org, an open plan', () => {
-    const b = battleFromDict(reference as unknown as StateData);
-    expect(b.plan).toEqual({ rounds_planned: null, start_clock: null, phase: 'battle', zones: {} });
-    expect([...b.units.values()].every((u) => Object.keys(u.org).length === 0)).toBe(true);
-    expect(() => battleFromDict({ ...(reference as unknown as StateData), version: 4 })).toThrow('expected 2 or 3');
-  });
-
-  it('the version 3 reference file loads and saves unchanged', () => {
+  it('the reference file loads and saves unchanged; other versions are refused', () => {
     const data = referenceV3 as unknown as StateData;
     expect(battleFromDict(data).toDict()).toEqual(data);
+    expect(() => battleFromDict({ ...data, version: 2 })).toThrow('expected 3');
   });
 });
 

@@ -78,8 +78,8 @@ describe('store: the field', () => {
     const t = createStore(1);
     expect(t.open(JSON.stringify(setup))).toBeNull();
     expect(t.fieldSize.value).toEqual(MEDIUM);
-    expect(t.open(JSON.stringify({ ...setup, field: undefined }))).toBeNull(); // an older setup: the default
-    expect(t.fieldSize.value).toEqual(DEFAULT_FIELD);
+    expect(t.open(JSON.stringify({ ...setup, field: undefined }))).toBe('The setup needs a field.');
+    expect(t.open(JSON.stringify({ ...setup, field: null }))).toBe('The setup needs a field.');
     expect(t.open(JSON.stringify({ ...setup, field: { width: 1 } })))
       .toBe('The field must be {width, height} in yards, each 500 to 20000.');
     expect(setup.version).toBe(SETUP_VERSION);

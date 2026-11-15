@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import fixture from './fixtures/battles.json';
-import { Battle, makeOrder, type RoundReport } from './battle';
+import { Battle, makeOrder } from './battle';
 import { RuntimeError, ValueError } from './errors';
 import { Rng } from './rng';
 import type { StateData } from './state';
@@ -91,17 +91,6 @@ describe('state file', () => {
     expect(() => Battle.fromDict({ ...start, units })).toThrow(ValueError);
   });
 
-  it('loads files saved before retargets and field votes', () => {
-    const c = fixture.cases.find((x) => x.final.result !== null)!;
-    const old = structuredClone(c.final) as unknown as StateData;
-    for (const r of old.history) delete (r as Partial<typeof r>).retargets;
-    const result = old.result as unknown as Record<string, unknown>;
-    delete result.field_decided_by;
-    delete result.field_votes;
-    const b = Battle.fromDict(old);
-    expect(b.history.every((r) => Array.isArray(r.retargets))).toBe(true);
-    expect([b.result!.field_decided_by, b.result!.field_votes]).toEqual(['admin', {}]);
-  });
 });
 
 describe('edge cases', () => {
@@ -175,7 +164,7 @@ describe('edge cases', () => {
     expect(Battle.fromDict(data).toDict()).toEqual(data);
   });
 
-  it('each round records where placed units stood as it began; older files have none', () => {
+  it('each round records where placed units stood as it began', () => {
     const b = new Battle({
       a: { side: 0, regiment: new Regiment(500, '5/5/0/0', { position: { x: 100, y: 900, z: 0, cover: 0, terrain_type: 'open' } }) },
       x: { side: 1, regiment: new Regiment(500, '5/5/0/0') },
@@ -185,12 +174,9 @@ describe('edge cases', () => {
     const second = b.resolveRound(30, {});
     expect(b.history[0].positions).toEqual({ a: { x: 100, y: 900, z: 0, cover: 0, terrain_type: 'open', facing: null } });
     expect(second.positions.a).toMatchObject({ x: 150, facing: 45 });
-    const data = b.toDict();
-    delete (data.history[0] as Partial<RoundReport>).positions;
-    expect(Battle.fromDict(data).history[0].positions).toEqual({});
   });
 
-  it('saves a facing, and loads positions saved before facing existed', () => {
+  it('saves and loads a facing', () => {
     const position = { x: 1, y: 2, z: 0, cover: 0, terrain_type: 'open', facing: 180 };
     const b = new Battle({
       a: { side: 0, regiment: new Regiment(100, '4/4/0/0', { position }) },
@@ -199,8 +185,6 @@ describe('edge cases', () => {
     const data = b.toDict();
     expect(data.units[0].position).toEqual(position);
     expect(Battle.fromDict(data).units.get('a')!.regiment.position).toEqual(position);
-    delete (data.units[0].position as { facing?: number }).facing;
-    expect(Battle.fromDict(data).units.get('a')!.regiment.position!.facing).toBeNull();
   });
 });
 

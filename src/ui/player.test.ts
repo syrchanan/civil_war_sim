@@ -135,7 +135,7 @@ describe('orders files', () => {
     expect(admin.resolve()).toBeNull();
   });
 
-  it('a move without a facing (an older orders file) keeps the unit\'s facing', () => {
+  it('a move without a facing (as written by hand) keeps the unit\'s facing', () => {
     const union = player(0);
     const plan = JSON.parse(union.planDownload().text);
     plan.positions = { us_1mn: { x: 450, y: 850 } };

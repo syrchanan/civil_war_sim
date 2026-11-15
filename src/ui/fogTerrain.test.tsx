@@ -259,13 +259,6 @@ describe('on the page, from a player file', () => {
       .find((r) => r.textContent!.startsWith('Confederate'))!;
     expect(enemy.textContent).toMatch(/^Confederate2/); // the 10th Alabama and Ross's Battery
   });
-
-  it('a version 1 player file (before this fog) still opens', () => {
-    const admin = overTheRidge();
-    const data = JSON.parse(admin.playerFileDownload(0).text);
-    data.version = 1;
-    expect(createStore(1, 'player').open(JSON.stringify(data))).toBeNull();
-  });
 });
 
 describe('practising in player view', () => {

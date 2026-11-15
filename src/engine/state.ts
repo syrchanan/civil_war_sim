@@ -2,13 +2,8 @@
  * Battle state file (port of the former Python engine's battles/state.py): the full state of a battle as JSON, so a
  * battle can be saved after any round and resumed later, in either language, with exactly the same results.
  *
- * Version 2: melee contacts, charges in the round history, charge params. Added since, within version 2 (absent in
- * older files, which still load): target switches, facing on positions, per-round positions and modifiers, side
- * modifiers (battle-wide and per round), and rallies (per unit and per round).
- *
- * Version 3 (game flow, Phase D): each unit's org (corps, division and brigade names) and the battle's plan (rounds
- * planned, start clock, phase, deployment zones; plan.ts). Version 2 files still load: no org, and a plan that is
- * open-ended, already in battle, with no zones.
+ * Only the current version is read: no game had been played when the formats last changed (2026-11-15), so there
+ * are no older files to keep.
  */
 
 import {
@@ -24,7 +19,6 @@ import { ArtilleryBattery, CavalryRegiment, InfantryRegiment, type Position, Reg
 
 export const FORMAT = 'imperial-generals-battle';
 export const VERSION = 3;
-const READABLE = [2, 3];
 
 export interface UnitData {
   id: string;
@@ -48,7 +42,7 @@ export interface UnitData {
   rally: { attempts: number; rallied: boolean };
   broke_time: number | null;
   meta: Record<string, unknown>;
-  org?: Org; // absent in version 2
+  org: Org;
   guns?: number;
 }
 
@@ -70,7 +64,7 @@ export interface StateData {
   history: RoundReport[];
   result: BattleResult | null;
   terrain: TerrainData | null;
-  plan?: Plan; // absent in version 2
+  plan: Plan;
 }
 
 const statsText = (stats: Stats): string => stats.join('/');
@@ -176,8 +170,7 @@ function restoreUnit(unit: BattleUnit, data: UnitData, params: BattleParams): vo
   reg.rawMorale = data.raw_morale;
   reg.setFrontSize(data.front_size);
   reg.setCombatMode(data.combat_mode);
-  // facing is absent in files saved before it existed
-  if (data.position !== null) reg.position = { ...data.position, facing: data.position.facing ?? null };
+  if (data.position !== null) reg.position = { ...data.position };
   const morale = unit.morale;
   morale.resolve = data.morale.resolve;
   morale.shock = data.morale.shock;
@@ -187,25 +180,23 @@ function restoreUnit(unit: BattleUnit, data: UnitData, params: BattleParams): vo
   unit.inflicted = data.inflicted;
   unit.captured = data.captured;
   unit.gunsLost = data.guns_lost;
-  const rally = data.rally ?? { attempts: 0, rallied: false }; // absent in older files
-  unit.rallyAttempts = rally.attempts;
-  unit.rallied = rally.rallied;
-  unit.brokeTime = data.broke_time ?? null; // absent in older files
+  unit.rallyAttempts = data.rally.attempts;
+  unit.rallied = data.rally.rallied;
+  unit.brokeTime = data.broke_time;
 }
 
 export function battleFromDict(data: StateData): Battle {
   if (data.format !== FORMAT) throw new ValueError(`Not a battle state file (format ${JSON.stringify(data.format)}).`);
-  if (!READABLE.includes(data.version)) {
-    throw new ValueError(`Unsupported battle state version ${JSON.stringify(data.version)} (expected 2 or ${VERSION}).`);
+  if (data.version !== VERSION) {
+    throw new ValueError(`Unsupported battle state version ${JSON.stringify(data.version)} (expected ${VERSION}).`);
   }
   const units: Record<string, UnitSpec> = {};
   for (const u of data.units) {
-    units[u.id] = { side: u.side, regiment: buildRegiment(u), name: u.name, meta: u.meta, org: u.org ?? {} };
+    units[u.id] = { side: u.side, regiment: buildRegiment(u), name: u.name, meta: u.meta, org: u.org };
   }
   const battle = new Battle(units, Rng.fromState(data.rng_state),
-    BattleParams.fromDict(data.params as unknown as Overrides), data.meta, data.side_modifiers ?? {},
-    data.terrain === undefined || data.terrain === null ? null : new Terrain(data.terrain), // absent in older files
-    data.plan ?? null); // absent in version 2
+    BattleParams.fromDict(data.params as unknown as Overrides), data.meta, data.side_modifiers,
+    data.terrain === null ? null : new Terrain(data.terrain), data.plan);
   for (const u of data.units) restoreUnit(battle.units.get(u.id)!, u, battle.params);
   battle.rng = Rng.fromState(data.rng_state); // building the units drew break points: rewind
 
@@ -215,17 +206,8 @@ export function battleFromDict(data: StateData): Battle {
   battle.finished = data.finished;
   battle.prisoners = { ...data.prisoners };
   battle.gunsCaptured = { ...data.guns_captured };
-  // retargets, round positions, modifiers, side modifiers and rallies are absent in files saved before they existed
-  battle.history = structuredClone(data.history).map((r) => ({
-    ...r, retargets: r.retargets ?? [], positions: r.positions ?? {}, modifiers: r.modifiers ?? {},
-    side_modifiers: r.side_modifiers ?? {}, rallies: r.rallies ?? [], flights: r.flights ?? [],
-  }));
+  battle.history = structuredClone(data.history);
   battle.contacts = new Set(data.contacts.map(([a, b]) => (a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`)));
-  battle.result = data.result === null ? null : {
-    ...structuredClone(data.result),
-    // absent in files finished before the field votes
-    field_decided_by: data.result.field_decided_by ?? 'admin',
-    field_votes: data.result.field_votes ?? {},
-  };
+  battle.result = structuredClone(data.result);
   return battle;
 }

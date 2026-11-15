@@ -150,7 +150,7 @@ export function sideSummary(state: StateData): SideSummary[] {
     };
   });
   const params = BattleParams.fromDict(state.params as unknown as Overrides).aftermath;
-  const read = verdicts(holder, result.field_decided_by ?? 'admin', sides.map((s) => s.casualties),
+  const read = verdicts(holder, result.field_decided_by, sides.map((s) => s.casualties),
     sides.map((s) => s.started), params);
   sides.forEach((s, i) => { s.verdict = read[i]; });
   return sides;

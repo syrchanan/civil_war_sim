@@ -61,7 +61,7 @@ describe('side modifiers (whole battle)', () => {
     expect(b.resolveRound(30, FIRE).side_modifiers).toEqual({});
   });
 
-  it('round-trip through the state file, and are absent in older files', () => {
+  it('round-trip through the state file', () => {
     const b = battle({ 1: { melee: -0.3, note: 'tired' } });
     b.resolveRound(30, FIRE);
     const data = b.toDict();
@@ -70,12 +70,6 @@ describe('side modifiers (whole battle)', () => {
     const loaded = Battle.fromDict(structuredClone(data));
     expect(loaded.sideModifiers).toEqual(b.sideModifiers);
     expect(loaded.engagements(FIRE)).toEqual(b.engagements(FIRE));
-    const old = structuredClone(data) as Partial<typeof data>;
-    delete old.side_modifiers;
-    delete (old.history![0] as Partial<(typeof data.history)[0]>).side_modifiers;
-    const reloaded = Battle.fromDict(old as typeof data);
-    expect(reloaded.sideModifiers).toEqual({});
-    expect(reloaded.history[0].side_modifiers).toEqual({});
   });
 
   it.each([

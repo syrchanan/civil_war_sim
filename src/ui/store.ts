@@ -1171,9 +1171,8 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
         if (modeSignal.value === 'admin') {
           return `This is the ${data.state.meta.sides[data.side]} player's file; open the full battle file instead.`;
         }
-        // older files (before the fog of war on the terrain, before the game flow) still open
-        if (![1, 2, PLAYER_VERSION].includes(data.version)) {
-          return `Unsupported player file version ${data.version} (expected 1 to ${PLAYER_VERSION}).`;
+        if (data.version !== PLAYER_VERSION) {
+          return `Unsupported player file version ${data.version} (expected ${PLAYER_VERSION}).`;
         }
         file = { side: data.side, tag: data.tag };
         b = Battle.fromDict(data.state);
@@ -1297,7 +1296,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
         : `these orders are for round ${meta.round}; the next round is ${b.round + 1}.`;
     }
     if (deploying() && Object.keys(plan.orders as object).length) return 'a deployment gives no orders, only places.';
-    // files from before tags have none
+    // a file written by hand may have no tag
     if (meta.tag !== undefined && meta.tag !== battleTag(b.toDict())) {
       return 'these orders were made from an older copy of the battle; send the player the latest.';
     }
@@ -1340,7 +1339,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
       }
       orderSources.value = sources;
       plansLoaded.value = { ...plansLoaded.value, [side]: file.name };
-      // a move without a facing (from an older orders file) keeps the unit's facing
+      // a move without a facing (as written by hand) keeps the unit's facing
       const moves = (plan.positions ?? {}) as Record<string, Point & { facing?: number }>;
       for (const [uid, place] of Object.entries(moves)) {
         const unit = battle.value!.units.get(uid)!;

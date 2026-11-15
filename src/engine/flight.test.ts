@@ -115,7 +115,7 @@ describe('flight', () => {
     expect(b.units.get('x')!.regiment.position).toBeNull();
   });
 
-  it('break times and flights round-trip; older files have none; a rallied unit stops fleeing', () => {
+  it('break times and flights round-trip; a rallied unit stops fleeing', () => {
     const b = battle({ a: [0, inf(), at(1000, 600)], x: [1, inf(), at(1000, 450)] });
     broken(b, 'a', 0);
     b.resolveRound(10, {});
@@ -123,12 +123,6 @@ describe('flight', () => {
     expect(data.units[0].broke_time).toBe(0);
     expect(data.history[0].flights[0].escaped_from).toEqual([]);
     expect(Battle.fromDict(structuredClone(data)).resolveRound(10, {})).toEqual(b.resolveRound(10, {}));
-    const old = structuredClone(data);
-    for (const u of old.units) delete (u as Partial<typeof u>).broke_time;
-    delete (old.history[0] as Partial<(typeof old.history)[0]>).flights;
-    const loaded = Battle.fromDict(old);
-    expect(loaded.units.get('a')!.brokeTime).toBeNull();
-    expect(loaded.history[0].flights).toEqual([]);
     const rally = battle({ a: [0, inf(), at(1000, 600)], x: [1, inf(), at(1000, 450)] },
       { rally: { chance_min: 1, chance_max: 1, men_exponent: 0 } });
     broken(rally, 'a');

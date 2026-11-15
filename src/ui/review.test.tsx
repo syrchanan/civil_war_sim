@@ -105,8 +105,8 @@ describe('store: approving and sending back', () => {
     expect(t.review.value).toEqual(s.review.value);
 
     const data = JSON.parse(s.setupDownload().text);
-    expect(t.open(JSON.stringify({ ...data, review: undefined }))).toBeNull(); // older setups: not reviewed
-    expect(t.review.value.map((r) => r.approved)).toEqual([false, false]);
+    expect(t.open(JSON.stringify({ ...data, review: undefined }))).toBe("The setup's review must be a list, one per side.");
+    expect(t.open(JSON.stringify({ ...data, review: [data.review[0]] }))).toBe("The setup's review must be a list, one per side.");
     expect(t.open(JSON.stringify({ ...data, review: 'x' }))).toBe("The setup's review must be a list, one per side.");
     const bad = [null, { ...data.review[0], file: 1 }, { ...data.review[0], lineProblems: 'x' },
       { ...data.review[0], lineProblems: [1] }, { ...data.review[0], approved: 'yes' },

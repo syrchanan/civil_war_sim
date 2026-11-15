@@ -52,8 +52,5 @@ describe('a battle with terrain', () => {
     const plain = new Battle({ a: { side: 0, regiment: new Regiment(10, '5/5/0/0') } });
     expect(plain.terrain).toBeNull();
     expect(plain.toDict().terrain).toBeNull();
-    const old = structuredClone(start) as Partial<StateData>;
-    delete old.terrain;
-    expect(Battle.fromDict(old as StateData).terrain).toBeNull();
   });
 });
