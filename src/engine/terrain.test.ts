@@ -156,8 +156,9 @@ describe('lines', () => {
     [{ ...fence, depth: ['deep'] }, 'only stream and river lines have a depth'],
     [{ ...railway, profile: undefined }, 'profile must be one of level, embankment, cut'],
     [{ ...fence, profile: ['cut'] }, 'only railway lines have a profile'],
-    [{ ...stream, width: 10 }, 'only a river has a width'],
-    [{ ...river, width: 0 }, 'only a river has a width'],
+    [{ ...stream, width: 10 }, 'a river, and only a river, has a width'],
+    [{ ...river, width: 0 }, 'a river, and only a river, has a width'],
+    [{ ...river, width: undefined }, 'a river, and only a river, has a width'],
     [{ ...fence, unfinished: true }, 'only a railway can be unfinished'],
     [{ ...railway, unfinished: 'yes' }, 'only a railway can be unfinished'],
   ])('refuses the line %j', (line, message) => {
@@ -166,6 +167,21 @@ describe('lines', () => {
 
   it('refuses two lines with one id', () => {
     expect(() => new Terrain(flat({ lines: [fence, { ...river, id: 'fence' }] }))).toThrow('two lines share the id fence');
+  });
+});
+
+describe('water a unit can\'t stand in', () => {
+  // a river along y 150, 30 yd wide, deep then shallow (a ford from x 100); a brook; one lake cell at (0..10, 0..10)
+  const ford: LineData = { ...river, points: [[0, 150], [100, 150], [200, 150]], depth: ['deep', 'shallow'] };
+  const t = new Terrain(flat({ lines: [fence, stream, ford], ground: { cell: 10, columns: 20, rows: 20, runs: 'l1o399' } }));
+
+  it('a lake cell, or within half a river\'s width of a deep stretch', () => {
+    expect([t.waterAt(5, 5), t.waterAt(15, 5)]).toEqual(['lake', null]);
+    expect([t.waterAt(50, 150), t.waterAt(50, 165), t.waterAt(50, 166)]).toEqual(['river', 'river', null]);
+  });
+
+  it('not a ford, a stream, or other lines', () => {
+    expect([t.waterAt(150, 150), t.waterAt(20, 20), t.waterAt(50, 50)]).toEqual([null, null, null]);
   });
 });
 

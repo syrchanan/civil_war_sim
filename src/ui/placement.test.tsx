@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { formation } from './field';
 import { createStore, type GroupRef, type Store } from './store';
@@ -109,6 +111,33 @@ describe('deploying by brigade', () => {
     fireEvent.click(card.getByRole('button', { name: 'Two lines' }));
     fireEvent.click(card.getByRole('button', { name: 'Column' }));
     expect(at(s, 'us_1mn').x).toBe(at(s, 'us_15ma').x);
+  });
+
+  it('a regiment in a lake or a deep river is listed, marked, and keeps round 1 closed', () => {
+    const s = deploying();
+    // the west half of the Union's zone (below y 1000) is a lake
+    const cells = Array.from({ length: 6000 }, (_, i) => (i % 100 < 50 && Math.floor(i / 100) >= 50 ? 'l' : 'o')).join('');
+    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(20, 100, 60, Array(6000).fill(0), cells));
+    s.moveUnit('us_1mn', { x: 400, y: 1100 });
+    expect([s.inWater('us_1mn'), s.outsideZone('us_1mn'), createStore(1).inWater('us_1mn')]).toEqual([true, false, false]);
+    render(<App store={s} />);
+    const panel = within(document.getElementById('panel-deploy')!);
+    expect(panel.getByText('In a lake or river')).toBeTruthy();
+    expect(panel.getByText(/1 in the water/)).toBeTruthy();
+    expect((panel.getByRole('button', { name: 'Open round 1' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('.map-unit.outside')).not.toBeNull();
+    // the player, from their file, sees it too
+    cleanup();
+    const p = createStore(1, 'player');
+    p.open(s.playerFileDownload(0).text);
+    render(<App store={p} />);
+    expect(within(document.getElementById('panel-deploy')!).getByText('In a lake or river')).toBeTruthy();
+    cleanup();
+    act(() => s.moveUnit('us_1mn', { x: 1200, y: 1100 }));
+    render(<App store={s} />);
+    expect(s.inWater('us_1mn')).toBe(false);
+    expect((within(document.getElementById('panel-deploy')!).getByRole('button', { name: 'Open round 1' }) as HTMLButtonElement)
+      .disabled).toBe(false);
   });
 
   it('a player sees their own brigades, and draws up only their own', () => {

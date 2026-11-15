@@ -9,6 +9,8 @@ import { inside, validateOrg, validatePlan } from './plan';
 import { playerFile } from './playerFile';
 import { Rng } from './rng';
 import { battleFromDict, type StateData } from './state';
+import { Terrain } from './terrain';
+import { gridTerrain } from './testing';
 import { InfantryRegiment } from './units';
 
 const ZONES = { 0: { x: 0, y: 700, w: 2000, h: 500 }, 1: { x: 0, y: 0, w: 2000, h: 500 } };
@@ -100,6 +102,26 @@ describe('the game flow', () => {
     expect(b.plan.phase).toBe('battle');
     expect(() => b.openBattle()).toThrow('already open');
     b.resolveRound(60, {});
+  });
+
+  it('nor may a unit stand in a lake or a deep river; a ford, or no terrain, is fine', () => {
+    // 2,000 x 1,200 in 20 yd cells: the Union zone's left half a lake below y 1000; a river along y 300, a ford from x 1500
+    const cells = Array.from({ length: 6000 }, (_, i) => (i % 100 < 50 && Math.floor(i / 100) >= 50 ? 'l' : 'o')).join('');
+    const terrain = new Terrain({
+      ...gridTerrain(20, 100, 60, Array(6000).fill(0), cells),
+      lines: [{ id: 'r', kind: 'river', points: [[0, 300], [1500, 300], [2000, 300]], depth: ['deep', 'shallow'], width: 40 }],
+    });
+    const b = battle();
+    (b as { terrain: Terrain | null }).terrain = terrain;
+    place(b, 'u1', 400, 1100);
+    place(b, 'u2', 1500, 900);
+    place(b, 'c1', 800, 310);
+    expect(b.waterAt('u1')).toBe('lake');
+    expect(b.deploymentProblems()).toEqual(['1st Minnesota stands in a lake.', '8th Alabama stands in a river.']);
+    place(b, 'u1', 1200, 1100);
+    place(b, 'c1', 1800, 300); // the ford
+    expect(b.deploymentProblems()).toEqual([]);
+    expect(battle().waterAt('u1')).toBeNull(); // no terrain, not placed
   });
 
   it('a unit wiped out need not be placed; a side with no zone may stand anywhere', () => {

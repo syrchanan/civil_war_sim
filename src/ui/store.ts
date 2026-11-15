@@ -1390,6 +1390,12 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     return b !== null && b.plan.phase === 'deployment' && !b.inZone(uid);
   }
 
+  /** Deploying: does this unit stand in a lake or a deep river (where it may not deploy)? */
+  function inWater(uid: string): boolean {
+    const b = battle.value;
+    return b !== null && b.plan.phase === 'deployment' && b.waterAt(uid) !== null;
+  }
+
   /** Admin: end the deployment and open round 1; returns what stops it (units outside their zone), or null. */
   function openBattle(): string | null {
     try {
@@ -1425,7 +1431,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     field, fieldSize, setField, view, zoomMap, panMap, centreMap, fitMap,
     dispatchRound, dispatchOf, phase, sidebarTab, setTab, sidebarWide, setWide,
     battleName, startClock, roundsPlanned, zoneRects, zones, setZone, resetZones, draftProblems, setupProblems, unitProblem,
-    review, sideProblems, approve, dropUnreadLines, setReviewNote, sendBack, outsideZone, openBattle,
+    review, sideProblems, approve, dropUnreadLines, setReviewNote, sendBack, outsideZone, inWater, openBattle,
     openDeployment, setupDownload,
     units, sides, seed: seedSignal, battle, revision, orderOfBattle: orderOfBattleView,
     orders, duration, recordEvents, actingUnits, preview, history, resolve, summary, finish, download, open,

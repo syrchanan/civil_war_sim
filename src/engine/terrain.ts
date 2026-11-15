@@ -60,7 +60,7 @@ export interface LineData {
   points: Point2[];
   name?: string;
   depth?: (typeof DEPTHS)[number][]; // streams and rivers: one per segment
-  width?: number; // rivers, yards
+  width?: number; // rivers (required), yards
   profile?: (typeof PROFILES)[number][]; // railways: one per segment
   unfinished?: boolean; // railways: a bed with no rails
 }
@@ -216,8 +216,8 @@ function checkLine(l: unknown, n: number): LineData {
   };
   perSegment('depth', DEPTHS, WATER);
   perSegment('profile', PROFILES, ['railway']);
-  if (l.width !== undefined && !(l.kind === 'river' && finite(l.width) && l.width > 0)) {
-    throw new ValueError(`${where}: only a river has a width, a positive number of yards.`);
+  if ((l.kind === 'river') !== (l.width !== undefined) || (l.width !== undefined && !(finite(l.width) && l.width > 0))) {
+    throw new ValueError(`${where}: a river, and only a river, has a width, a positive number of yards.`);
   }
   if (l.unfinished !== undefined && !(l.kind === 'railway' && typeof l.unfinished === 'boolean')) {
     throw new ValueError(`${where}: only a railway can be unfinished (true or false).`);
@@ -387,6 +387,23 @@ export class Terrain {
     const column = Math.min(columns - 1, Math.max(0, Math.floor(x / cell)));
     const row = Math.min(rows - 1, Math.max(0, Math.floor(y / cell)));
     return GROUND[this.cells[row * columns + column] as GroundCode];
+  }
+
+  /**
+   * Water a unit can't stand in at (x, y): a lake cell, or within half a river's width of one of its deep stretches;
+   * null elsewhere (streams and shallow water, fords, can be stood in).
+   */
+  waterAt(x: number, y: number): 'lake' | 'river' | null {
+    if (this.groundAt(x, y) === 'lake') return 'lake';
+    for (const line of this.lines) {
+      if (line.kind !== 'river') continue;
+      for (let k = 0; k + 1 < line.points.length; k++) {
+        if (line.depth![k] === 'deep' && toSegment([x, y], line.points[k], line.points[k + 1]) <= line.width! / 2) {
+          return 'river';
+        }
+      }
+    }
+    return null;
   }
 
   /**
