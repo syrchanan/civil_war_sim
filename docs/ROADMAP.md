@@ -304,8 +304,8 @@ see [Phase E](#phase-e--the-map).
 | # | Stage | Status |
 |---|---|---|
 | E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ✓ (2026-11-15) |
-| E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ► next |
-| E3 | Water: streams, rivers and lakes, crossings | ○ |
+| E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ✓ (2026-11-15) |
+| E3 | Water: streams, rivers and lakes, crossings | ► next |
 | E4 | Fences, walls and buildings | ○ |
 | E5 | Roads and railways (cuts and embankments) | ○ |
 | E6 | The map in the client: layers, legend, map hover tooltip, presets | ○ |
@@ -1380,7 +1380,7 @@ come in E2–E5.
   ground stays a handful of elements; lakes and built-up ground have colours (no generator makes them yet). The
   vignette shows open ground for both until there are water and town scenes; the unit card names them.
 
-### E2. Landforms ►
+### E2. Landforms ✓
 Added 2026-11-15 (user: does elevation generation need a look in this phase? It does). Brainstormed and decided
 with the user the same day.
 
@@ -1398,10 +1398,12 @@ with the user the same day.
 - **A free brush in the editor** (E7) too, saved as a correction layer on the heights so a rebuild keeps it. The
   layer's place in the format is added with the editor.
 - **Realistic heights, revisited now**: Cemetery Ridge stood about 13 yd above the ground before it, Little Round Top
-  about 50 yd above Plum Run, Marye's Heights about 17 yd above the plain. Today's presets span 7–50 yd across the
-  whole field, and the fire bonus for height (`elevation_scale` 100 yd, `elevation_max` 15%) is never reached on
-  them. Set landform heights and those two numbers together, so height is worth fighting for. This changes results
-  on purpose: re-record the fixtures, saying why.
+  about 50 yd above Plum Run, Marye's Heights about 17 yd above the plain. (Corrected while planning: the fire bonus
+  for height, rise ÷ `elevation_scale` 100 yd capped at `elevation_max` 15%, *is* reached, at 15 yd of rise, so a
+  13 yd ridge gave nearly the whole bonus. Earlier notes said it was never reached; that was wrong.)
+- **The height bonus is for artillery only** (user, 2026-11-15, planning E2): firing downhill gave musketry no clear
+  edge (troops tended to fire high); the heights told through sight, artillery, and making the attacker charge
+  uphill (F3). Results change on purpose; fixtures re-recorded.
 - **No smoother interpolation.** Charging uphill (F3) compares heights along the path, which bilinear heights give
   smoothly; only the point slope jumps at cell edges, and `slopeAt` stays for the hover tooltip.
 - **Presets: dials and named types.** Dials for relief (flat, rolling, hilly, broken) and cover (open, mixed,
@@ -1417,7 +1419,8 @@ with the user the same day.
 **Also:**
 - **Cliffs and bluffs as lines.** The heights grid smooths a bluff into a slope (on the large field a cell is 80 yd),
   so the sharp edge is a `cliff` line (E1's format), generated along bluffs and escarpments. **Its high side is on
-  its left as drawn**, so sight and charges can tell top from bottom; validated in `terrain.ts`.
+  its left as drawn**, so sight and charges can tell top from bottom. A convention the generator and the editor
+  keep, not validated: on the smoothed heights grid both sides of a cliff can read nearly level.
 - **Tests**: seeded; every cell drains to an edge or a basin; a ridge's crest stands above its flanks and runs
   across the field; named landforms; woods and rocks follow the weights.
 
@@ -1425,7 +1428,44 @@ with the user the same day.
 (a list of surnames and forms); how the dials map to landform counts and heights; the new `elevation_scale` /
 `elevation_max`.
 
-### E3. Water ○
+**Built (2026-11-15):**
+- **Height bonus for artillery only**: `sight.elevation_types` (default `["art"]`; keyed by unit type). Only the three
+  `sight` golden cases changed (infantry and cavalry fire across its slope); `npm run fixtures:record` now also
+  re-records `summaries.json` from the finals, and the other 34 came out identical.
+- **Landforms in the format** (`terrain.ts`): `{id, kind, axis, rise, spread: [left, right], top?, name?}`; ridges,
+  valleys and spurs along an axis; hills, plateaus, saddles, swells and swales around a point (equal spread);
+  validated; fixtures gain `landforms: []` (no result changed). `heightOn` / `slopeOn` read any heights grid.
+- **The generator** (`landforms.ts`, `terrainGen.ts`):
+  - **Shapes**: `1 − smootherstep` across each side's spread, level over `top`; a spur runs out at its tip; ends
+    are rounded (distance past the axis's end). Polynomials only, so a seed gives the same ground everywhere.
+  - **Baking**: gentle noise (the relief's amplitude, `noise_scale` 400 yd) plus the highest raised landform at each
+    point (overlapping hills don't pile up), less every lowering one.
+  - **Draining**: priority flood from the field's edge; hollows smaller than `basin_min_cells` (12) or shallower
+    than `basin_min_depth` (1.5 yd) are filled to their spill level, bigger ones kept as basins for lakes (E3).
+  - **Types** (`terrain.types`): a ridge line (a ridge across the middle 35–65%, a knob on it, a swale before it);
+    two ridges and a valley; river bluffs (a ridge with one face 15–30 yd steep, towards the low ground); rolling
+    farmland (3–6 swells and swales); the wilderness (2–5 low swells, wooded); custom (the relief's counts, more on
+    a bigger field, plateaus now and then). Ridges tilt up to about ±8.5° (gentle enough to stay clear of the
+    default zones) with a gentle bend.
+  - **Dials**: relief flat / rolling / hilly / broken (ridges rise 2–4, 5–10, 10–20, 15–30 yd; hills up to 1.5×;
+    broken adds rough ground); cover open / mixed / wooded (woods 5 / 15 / 40%, rough 2 / 5 / 5%). First guesses.
+  - **Names**: landforms rising at least `name_min_rise` (6 yd) that are ridges, hills, plateaus or valleys, each
+    from a surname not yet used on the field and a form ("{s} Ridge", "{s}'s Hill", "{s} Knob", "{s} Heights",
+    "{s} Hollow"). Not drawn on the map yet (E6).
+  - **Cliffs**: along a ridge's or spur's face steeper than `cliff_slope` (0.4 rise per yard of spread), halfway
+    down it, high side on the left.
+  - **Woods and rocks follow the landforms**: each cell's noise gains `follow` weights for its height and slope;
+    woods favour heights and slopes (measured: more than 1.5× as common on the top 40% as in the bottom 30%), rocks
+    steep ground and knobs. Shares stay exact.
+  - About 15–45 ms on the default field, 0.17 s on the large one.
+- **Setup**: Ground is a type (or Open field), then Ground relief and Ground cover; the setup file saves the spec;
+  opening a battle reads it back from the terrain's `meta`. The old presets are gone.
+- **Zones placed by the admin** (setup only): rectangles moved by their label or resized by any edge on the map
+  (arrow keys too, Shift for 50 yd), or set as x, y, width and depth; **Bands** resets them. They must lie on the
+  field, at least 50 yd each way, and not overlap. The setup file saves `zones` (not `zone_depth`).
+- **Not done here**: drawing names, contours and hill shading (E6); the editor (E7).
+
+### E3. Water ►
 - **Lakes**: contiguous low ground (the old plan); impassable, so no unit is deployed in one (`deploymentProblems`).
 - **Streams and rivers**: lines running downhill to a lake or off the field (the old plan's "rivers ending in
   them"), with a depth along their length. Shallow stretches are fords (crossable, at a movement penalty); deep
@@ -1544,6 +1584,8 @@ Everything that would otherwise be reworked in every later stage.
   sight sampler already walks that line; reuse it. The ground on the way can slow the approach
   (`approach_minutes` and `charge.speed` ignore it today) and disorder the charge in the contact test, cavalry
   most of all. A lake can't be crossed: a charge across one is refused (or goes around: decide).
+- **The height advantage now lies here and with artillery** (E2): musketry gains nothing from height (only
+  `sight.elevation_types`, artillery by default), so charging uphill is where the heights tell for infantry.
 - **Uphill and downhill.** Where it acts: the contact test (`pressure` bonus), the approach time, and the closing
   fire, which already gets the defender's height bonus. A contact-test penalty on top of that is double counting
   unless meant. Measure: the rise end to end, or the steepest stretch on the way. Downhill: a bonus, symmetric

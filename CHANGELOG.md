@@ -16,6 +16,13 @@ Design decisions and status live in `docs/ROADMAP.md`.
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **The ground is a type and two dials** (Phase E, E2): a ridge line, two ridges and a valley, river bluffs, rolling
+  farmland, the wilderness or custom, with relief (flat to broken) and cover (open to wooded). The old presets are
+  gone. Heights are placed, named landforms (ridges, hills, valleys…) at realistic heights over gentle noise, and the
+  ground drains; steep faces get cliffs; woods and rocks follow the landforms.
+- **Deployment zones are placed by the admin** anywhere on the field in setup (drag a zone's label or edges, or type
+  its place); Bands puts them back along each side's edge.
+- **The height bonus applies to artillery only** (`sight.elevation_types`); musketry fired downhill gains nothing.
 - **The terrain format** (Phase E, E1; state version 4): heights and ground on separate grids (heights about a
   hundred cells across, ground a fixed 20 yd cell saved as runs), new ground kinds (lake, built-up), and room for
   lines (streams, rivers, fences, walls, roads, railways, cliffs), crossings, buildings and settlements. No battle
