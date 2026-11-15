@@ -7,12 +7,21 @@ Design decisions and status live in `docs/ROADMAP.md`.
 ## [Unreleased]
 
 ### Removed
+- **Old file versions** (Phase E, E1): only the current battle state (version 4), player and setup files open. No
+  game had been played, so there were no files to keep. Hand-written orders files may still leave out the tag and
+  a move's facing.
 - The Python engine, CLI and tuning tools (`python/`), its config (`config/*.yaml`), scenarios, the players'
   spreadsheet workflow and the Python-only test cases. The TypeScript engine is the only engine: its defaults are
   edited in `src/engine/defaults.json`, and the parity fixtures are kept as frozen golden fixtures in
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **The terrain format** (Phase E, E1; state version 4): heights and ground on separate grids (heights about a
+  hundred cells across, ground a fixed 20 yd cell saved as runs), new ground kinds (lake, built-up), and room for
+  lines (streams, rivers, fences, walls, roads, railways, cliffs), crossings, buildings and settlements. No battle
+  result changed.
+- **Rough ground is rocky ground** from its own noise at each preset's share, no longer the steep ground; slope comes
+  from the heights.
 - **The client's new look and game flow** (Phase D, branch `ui-overhaul`): style A, a "period map table" (parchment
   and ink, IM Fell English SC over Source Serif 4, bundled), the field on the left at the window's height and one
   tabbed sidebar on the right whose tabs follow the battle's phase (setup, deployment, battle, nightfall).
@@ -20,6 +29,7 @@ Design decisions and status live in `docs/ROADMAP.md`.
   typecheck and the tests with coverage, for CI and the pre-push hook alike; the Node version is in `.nvmrc`.
 
 ### Added
+- `npm run fixtures:record`: re-records the golden battles when a result changes on purpose.
 - Range (positions pass P1): fire falls off with distance from each weapon's and ammo's close range to its maximum
   range (`range` in `src/engine/defaults.json`); a charge's approach takes as long as the distance needs. The
   orders table shows each firing unit's distance and effect.
