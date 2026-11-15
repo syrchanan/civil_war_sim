@@ -16,6 +16,10 @@ Design decisions and status live in `docs/ROADMAP.md`.
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **Farms, fences, villages and towns** (Phase E, E4): a fourth ground dial (none, farms, village, town). Farmsteads
+  on open ground near water with fenced fields around them, stone walls on rocky or broken ground; a village along
+  two crossing streets; a town of built-up ground with a church, a seminary and a mill or court house (on river
+  bluffs, by the river below the bluff). A Buildings and fences layer draws them.
 - **Water** (Phase E, E3): a third ground dial (dry, streams, river). Lakes fill the land's basins, level; a river
   crosses the field (at a bluff's foot, in a valley) with a few fords; streams follow the drainage, mostly shallow.
   The river and long streams are named. A Water layer draws them. Deployment won't open round 1 while a unit stands

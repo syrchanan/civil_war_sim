@@ -306,8 +306,8 @@ see [Phase E](#phase-e--the-map).
 | E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ✓ (2026-11-15) |
 | E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ✓ (2026-11-15) |
 | E3 | Water: streams, rivers and lakes, crossings | ✓ (2026-11-15) |
-| E4 | Fences, walls and buildings | ► next |
-| E5 | Roads and railways (cuts and embankments) | ○ |
+| E4 | Fences, walls and buildings | ✓ (2026-11-15) |
+| E5 | Roads and railways (cuts and embankments) | ► next |
 | E6 | The map in the client: layers, legend, map hover tooltip, presets | ○ |
 | E7 | The map editor: an admin tab to adjust the generated map or draw one from scratch | ○ |
 
@@ -1501,7 +1501,7 @@ with the user the same day.
 - `crossings` stays empty: bridges come with roads (E5), pontoons with the editor (E7). Combat is unchanged
   (fixtures re-recorded, no change). Generation: 20–50 ms on the default field, 0.17 s on the large one.
 
-### E4. Fences, walls and buildings ►
+### E4. Fences, walls and buildings ✓
 - **Fences and walls** in field patterns and around farms; a wall is a stouter fence. In F: cover from the side
   facing the attacker (F2), and they slow and disorder a charge (F3). The old plan's first guesses: a fence at the
   target −15%, a fence crossed by the line of fire −10%.
@@ -1509,7 +1509,35 @@ with the user the same day.
   and the roads between them (E5). In F: cover, block sight, maybe held by a unit.
 - **Decide:** what places fences and farms; how many settlements and how big, per preset.
 
-### E5. Roads and railways ○
+**Decided and built (2026-11-15):**
+- **Fences from field patterns and around farmsteads** (user). **A fourth dial, settlement**: none, farms, village
+  or town (user), with type defaults: a ridge line and rolling farmland a village; river bluffs a town; the rest
+  farms; the wilderness with fewer farms (`farm_factor` 0.4). **Moderate fences** (user). **Units cannot occupy
+  buildings for now** (user): nothing refuses a unit near one; cover and sight come in F.
+- **Farmsteads** (`settlements.ts`): sites on a 40 yd lattice, scored for gentle (`site_max_slope` 0.08), dry ground
+  clear of the river and cliffs, with at least a third of the ground about it open (a clearing), better the more
+  open and within 250 yd of water; 3–5 per square km (6–10 on the default field, about 130 on the large one), 300 yd
+  apart, kept clear of a village or town. Each: a house, a barn and 0–3 outbuildings facing the farm's way, a yard
+  60–100 yd across fenced (walled on rocky or broken ground, half the time) and its woods cleared. Named "{s} Farm",
+  or "Farm N" once the surnames run out (the pool is now 141).
+- **Fields**: each farm's land (nearer it than any other, within 225 yd) cut into 150–300 yd fields in its own frame;
+  each edge of a mostly open field fenced at `field_fenced` (0.8), never across water, cliffs or a town; edges along
+  one line joined. Walls where the line runs over rocky ground, else now and then (more on broken relief).
+  Default field: 23–43 fence lines (8–12 km), walls 10–25%.
+- **A village**: 20–40 buildings along two crossing streets (300 yd, at a random bearing, roughly square), the
+  nearest the crossroads first, facing the street; a church first; a mill by a stream within 300 yd. In the middle
+  of the field. Named "{s}town", "{s}ville" or "{s}burg".
+- **A town**: built-up ground from 3–5 overlapping circles (500–800 yd across, never in the river), streets through
+  its middle, and 2–4 landmarks: a church, a seminary on the highest ground at its edge, a mill by the water or a
+  court house, another church. On river bluffs it stands within 300 yd of the river on the bluff's side, below it (as
+  at Fredericksburg). A town field over 20 km² also gets a village 1500 yd or more away.
+- **Streets** are kept on the settlement (`streets`, a new optional field): where E5's roads will meet it.
+- **The map**: a Buildings and fences layer; footprints turned to their facing, landmarks darker; rail fences thin
+  and dashed, walls heavier.
+- Generation: 25–70 ms on the default field, 0.28 s on the large one. Combat unchanged (fixtures re-recorded, no
+  change).
+
+### E5. Roads and railways ►
 - **Roads**: edge to edge and between farms and the village, crossing rivers at bridges and fords, around lakes
   (the old plan). Flavour and landmarks; maybe a faster approach along one (F3).
 - **Railways** (user, 2026-11-15): straighter than roads, at a gentle grade, so they run in cuts through rises and
