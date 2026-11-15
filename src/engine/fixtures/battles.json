@@ -39848,7 +39848,8 @@
           "meta": {
             "preset": "fixture",
             "seed": 1863
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -41058,6 +41059,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "fixture",
             "seed": 1863
@@ -41740,7 +41742,8 @@
           "meta": {
             "preset": "fixture",
             "seed": 1863
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -42950,6 +42953,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "fixture",
             "seed": 1863
@@ -43632,7 +43636,8 @@
           "meta": {
             "preset": "fixture",
             "seed": 1863
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -44842,6 +44847,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "fixture",
             "seed": 1863
@@ -60890,7 +60896,8 @@
           "settlements": [],
           "meta": {
             "preset": "sight fixture"
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -64074,6 +64081,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "sight fixture"
           }
@@ -66578,7 +66586,8 @@
           "settlements": [],
           "meta": {
             "preset": "sight fixture"
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -69762,6 +69771,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "sight fixture"
           }
@@ -72266,7 +72276,8 @@
           "settlements": [],
           "meta": {
             "preset": "sight fixture"
-          }
+          },
+          "landforms": []
         },
         "plan": {
           "rounds_planned": null,
@@ -75450,6 +75461,7 @@
           "crossings": [],
           "buildings": [],
           "settlements": [],
+          "landforms": [],
           "meta": {
             "preset": "sight fixture"
           }

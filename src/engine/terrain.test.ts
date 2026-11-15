@@ -5,7 +5,7 @@ import battles from './fixtures/battles.json';
 import { Battle } from './battle';
 import { ValueError } from './errors';
 import type { StateData } from './state';
-import { decodeRuns, encodeRuns, type LineData, Terrain, type TerrainData } from './terrain';
+import { decodeRuns, encodeRuns, type LandformData, type LineData, Terrain, type TerrainData } from './terrain';
 import { gridTerrain } from './testing';
 import { Regiment } from './units';
 
@@ -252,6 +252,41 @@ describe('buildings and settlements', () => {
     expect(() => new Terrain(flat({ buildings: [buildings[2], buildings[2]] }))).toThrow('two buildings share the id church');
     expect(() => new Terrain(flat({ settlements: [settlements[0], settlements[0]] })))
       .toThrow('two settlements share the id gettysburg');
+  });
+});
+
+describe('landforms', () => {
+  const ridge: LandformData = { id: 'r1', kind: 'ridge', axis: [[0, 100], [200, 110]], rise: 13, spread: [80, 40], name: 'Hall\'s Ridge' };
+  const hill: LandformData = { id: 'h1', kind: 'plateau', axis: [[50, 50]], rise: 30, spread: [60, 60], top: 0.4 };
+
+  it('are kept and saved as given', () => {
+    const t = new Terrain(flat({ landforms: [ridge, hill] }));
+    expect(t.landforms).toEqual([ridge, hill]);
+    expect(t.toDict().landforms).toEqual([ridge, hill]);
+  });
+
+  it.each([
+    [{}, 'landform 1 needs an id'],
+    [{ ...ridge, kind: 'mesa' }, 'kind must be one of ridge, valley, spur, hill'],
+    [{ ...ridge, axis: [[0, 0]] }, 'axis must be two or more [x, y]'],
+    [{ ...ridge, axis: 'north' }, 'axis must be two or more'],
+    [{ ...hill, axis: [[0, 0], [1, 1]] }, 'axis must be one [x, y]'],
+    [{ ...hill, axis: [[0, 'x']] }, 'axis must be one [x, y]'],
+    [{ ...ridge, rise: 0 }, 'rise must be a positive number'],
+    [{ ...ridge, spread: [80] }, 'spread must be [left, right], positive yards.'],
+    [{ ...ridge, spread: [80, -1] }, 'spread must be [left, right]'],
+    [{ ...ridge, spread: 'wide' }, 'spread must be [left, right]'],
+    [{ ...hill, spread: [60, 40] }, 'equal around a point'],
+    [{ ...hill, top: 1 }, 'top must be in [0, 1)'],
+    [{ ...hill, top: -0.1 }, 'top must be in [0, 1)'],
+    [{ ...ridge, name: 7 }, 'name must be text'],
+  ])('refuses the landform %j', (landform, message) => {
+    expect(() => new Terrain(flat({ landforms: [landform as LandformData] }))).toThrow(message);
+  });
+
+  it('refuses two with one id, and a landforms that is not a list', () => {
+    expect(() => new Terrain(flat({ landforms: [ridge, { ...hill, id: 'r1' }] }))).toThrow('two landforms share the id r1');
+    expect(() => new Terrain(flat({ landforms: {} as never }))).toThrow('landforms must be a list');
   });
 });
 

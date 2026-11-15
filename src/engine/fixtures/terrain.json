@@ -117,7 +117,8 @@
     "meta": {
       "preset": "fixture",
       "seed": 1863
-    }
+    },
+    "landforms": []
   },
   "samples": [
     [

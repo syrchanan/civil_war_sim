@@ -10,6 +10,6 @@ export function gridTerrain(cell: number, columns: number, rows: number, heights
   const grid = { cell, columns, rows };
   return {
     heights: { ...grid, values: heights }, ground: { ...grid, runs: encodeRuns(ground) },
-    lines: [], crossings: [], buildings: [], settlements: [], meta,
+    lines: [], crossings: [], buildings: [], settlements: [], landforms: [], meta,
   };
 }

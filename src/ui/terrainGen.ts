@@ -131,6 +131,6 @@ export function generateTerrain(preset: string, seed: number, field: FieldSize =
 
   return {
     heights: { ...hGrid, values: heights }, ground: { ...gGrid, runs: encodeRuns(ground) },
-    lines: [], crossings: [], buildings: [], settlements: [], meta: { preset, seed, edited: false },
+    lines: [], crossings: [], buildings: [], settlements: [], landforms: [], meta: { preset, seed, edited: false },
   };
 }

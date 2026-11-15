@@ -5,7 +5,9 @@
  * - ground: one letter per cell (o open, f forest, r rough, l lake, b built-up), a fixed 20 yd cell on any field,
  *   saved as runs ("o812f14…").
  * Over them, free-form features in yards: lines (streams, rivers, fences, walls, roads, railways, cliffs), crossings
- * of deep water, buildings and settlements. Points off a grid take its nearest edge. Readers use only + − × ÷,
+ * of deep water, buildings and settlements. Points off a grid take its nearest edge. The landforms the heights were
+ * built from (ridges, hills, valleys…) are kept beside them, for their names and for editing; the engine reads only
+ * the heights. Readers use only + − × ÷,
  * floor, sqrt and the engine's own trig, so a battle replays the same everywhere.
  */
 
@@ -16,6 +18,7 @@ export const GROUND = { o: 'open', f: 'forest', r: 'rough', l: 'lake', b: 'built
 export type GroundCode = keyof typeof GROUND;
 export type Ground = (typeof GROUND)[GroundCode];
 
+/** A cliff's high side is on its left as drawn (the generator and the editor orient them so). */
 export const LINE_KINDS = ['stream', 'river', 'fence', 'wall', 'road', 'railway', 'cliff'] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
 /** Water lines: they carry a depth per segment; deep water is crossed only at a crossing. */
@@ -26,6 +29,14 @@ export const CROSSING_KINDS = ['ford', 'bridge', 'pontoon'] as const;
 export const PLACED_BY = ['generator', 'admin'] as const;
 export const BUILDING_KINDS = ['house', 'barn', 'church', 'mill', 'other'] as const;
 export const SETTLEMENT_KINDS = ['farm', 'village', 'town', 'city'] as const;
+
+/** Landforms along an axis of two or more points, and those around one point. */
+export const LANDFORM_LINES = ['ridge', 'valley', 'spur'] as const;
+export const LANDFORM_POINTS = ['hill', 'plateau', 'saddle', 'swell', 'swale'] as const;
+export const LANDFORM_KINDS = [...LANDFORM_LINES, ...LANDFORM_POINTS] as const;
+export type LandformKind = (typeof LANDFORM_KINDS)[number];
+/** Landforms that lower the ground by their rise; the others raise it. */
+export const LOWERED: readonly LandformKind[] = ['valley', 'saddle', 'swale'];
 
 export type Point2 = [number, number];
 
@@ -79,6 +90,16 @@ export interface SettlementData {
   at: Point2;
 }
 
+export interface LandformData {
+  id: string;
+  kind: LandformKind;
+  axis: Point2[]; // the crest or floor: a line for ridges, valleys and spurs, one point for the rest
+  rise: number; // yards at the crest (or the depth of a valley, saddle or swale)
+  spread: [number, number]; // yards from the axis to the foot on its left and right as drawn; equal around a point
+  top?: number; // the share of the spread that is level at the crest (a plateau), in [0, 1)
+  name?: string;
+}
+
 export interface TerrainData {
   heights: HeightsData;
   ground: GroundData;
@@ -86,6 +107,7 @@ export interface TerrainData {
   crossings: CrossingData[];
   buildings: BuildingData[];
   settlements: SettlementData[];
+  landforms: LandformData[];
   meta: Record<string, unknown>;
 }
 
@@ -239,6 +261,24 @@ function checkBuilding(b: unknown, n: number, settlements: Set<string>): Buildin
   return b as unknown as BuildingData;
 }
 
+function checkLandform(l: unknown, n: number): LandformData {
+  if (!mapping(l) || !text(l.id)) throw new ValueError(`landform ${n + 1} needs an id.`);
+  const where = `landform ${l.id}`;
+  if (!oneOf(LANDFORM_KINDS, l.kind)) throw new ValueError(`${where}: kind must be one of ${LANDFORM_KINDS.join(', ')}.`);
+  const line = oneOf(LANDFORM_LINES, l.kind);
+  if (!Array.isArray(l.axis) || !l.axis.every(isPoint) || (line ? l.axis.length < 2 : l.axis.length !== 1)) {
+    throw new ValueError(`${where}: axis must be ${line ? 'two or more [x, y]' : 'one [x, y]'} in yards.`);
+  }
+  if (!(finite(l.rise) && l.rise > 0)) throw new ValueError(`${where}: rise must be a positive number of yards.`);
+  const s = l.spread;
+  if (!Array.isArray(s) || s.length !== 2 || !s.every((v) => finite(v) && v > 0) || (!line && s[0] !== s[1])) {
+    throw new ValueError(`${where}: spread must be [left, right], positive yards${line ? '' : ', equal around a point'}.`);
+  }
+  if (l.top !== undefined && !(finite(l.top) && l.top >= 0 && l.top < 1)) throw new ValueError(`${where}: top must be in [0, 1).`);
+  if (l.name !== undefined && !text(l.name)) throw new ValueError(`${where}: name must be text.`);
+  return l as unknown as LandformData;
+}
+
 function unique(name: string, items: { id: string }[]): void {
   const seen = new Set<string>();
   for (const { id } of items) {
@@ -256,6 +296,7 @@ export class Terrain {
   readonly crossings: readonly CrossingData[];
   readonly buildings: readonly BuildingData[];
   readonly settlements: readonly SettlementData[];
+  readonly landforms: readonly LandformData[];
   readonly meta: Record<string, unknown>;
 
   constructor(data: TerrainData) {
@@ -270,7 +311,7 @@ export class Terrain {
     checkGrid('ground', g);
     if (!text(g.runs)) throw new ValueError('ground: runs must be text.');
     this.cells = decodeRuns(g.runs, g.columns * g.rows);
-    for (const k of ['lines', 'crossings', 'buildings', 'settlements'] as const) {
+    for (const k of ['lines', 'crossings', 'buildings', 'settlements', 'landforms'] as const) {
       if (!Array.isArray(data[k])) throw new ValueError(`${k} must be a list.`);
     }
     const lines = data.lines.map(checkLine);
@@ -281,6 +322,8 @@ export class Terrain {
     unique('settlements', settlements);
     const buildings = data.buildings.map((b, i) => checkBuilding(b, i, new Set(settlements.map((s) => s.id))));
     unique('buildings', buildings);
+    const landforms = data.landforms.map(checkLandform);
+    unique('landforms', landforms);
     if (!mapping(data.meta)) throw new ValueError('meta must be a mapping.');
 
     this.heights = { cell: h.cell, columns: h.columns, rows: h.rows, values: [...h.values] };
@@ -289,6 +332,7 @@ export class Terrain {
     this.crossings = structuredClone(crossings);
     this.buildings = structuredClone(buildings);
     this.settlements = structuredClone(settlements);
+    this.landforms = structuredClone(landforms);
     this.meta = structuredClone(data.meta);
     Object.freeze(this);
   }
@@ -405,6 +449,7 @@ export class Terrain {
       crossings: structuredClone(this.crossings) as CrossingData[],
       buildings: structuredClone(this.buildings) as BuildingData[],
       settlements: structuredClone(this.settlements) as SettlementData[],
+      landforms: structuredClone(this.landforms) as LandformData[],
       meta: structuredClone(this.meta),
     };
   }
