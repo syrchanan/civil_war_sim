@@ -274,7 +274,10 @@
       "sample_step": 10.0,
       "edge_clear": 30.0,
       "elevation_scale": 100.0,
-      "elevation_max": 0.15
+      "elevation_max": 0.15,
+      "elevation_types": [
+        "art"
+      ]
     }
   },
   "morale_scale": {

@@ -297,7 +297,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -952,7 +955,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 180,
@@ -2142,7 +2148,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -2793,7 +2802,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 180,
@@ -3962,7 +3974,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -4617,7 +4632,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 180,
@@ -5797,7 +5815,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -6560,7 +6581,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 450,
@@ -8176,7 +8200,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -8931,7 +8958,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 450,
@@ -10523,7 +10553,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -11278,7 +11311,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 450,
@@ -12869,7 +12905,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -13677,7 +13716,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 330,
@@ -15377,7 +15419,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -16181,7 +16226,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 330,
@@ -17869,7 +17917,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -18677,7 +18728,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 330,
@@ -20371,7 +20425,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -21071,7 +21128,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 195,
@@ -22376,7 +22436,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -23076,7 +23139,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 195,
@@ -24381,7 +24447,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -25082,7 +25151,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 195,
@@ -26377,7 +26449,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -26931,7 +27006,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 120,
@@ -27774,7 +27852,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -28332,7 +28413,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 120,
@@ -29192,7 +29276,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -29750,7 +29837,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 120,
@@ -30610,7 +30700,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -31132,7 +31225,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 150,
@@ -31933,7 +32029,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -32455,7 +32554,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 150,
@@ -33256,7 +33358,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -33778,7 +33883,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 150,
@@ -34579,7 +34687,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -35136,7 +35247,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 210,
@@ -36161,7 +36275,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -36718,7 +36835,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 210,
@@ -37743,7 +37863,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -38304,7 +38427,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 210,
@@ -39341,7 +39467,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -40090,7 +40219,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -41227,7 +41359,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -41976,7 +42111,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -43113,7 +43251,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -43862,7 +44003,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -44999,7 +45143,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -45569,7 +45716,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 75,
@@ -46509,7 +46659,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -47075,7 +47228,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 75,
@@ -48021,7 +48177,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -48591,7 +48750,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 75,
@@ -49531,7 +49693,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -50140,7 +50305,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 90,
@@ -51177,7 +51345,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -51786,7 +51957,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 90,
@@ -52823,7 +52997,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -53432,7 +53609,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 90,
@@ -54469,7 +54649,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -54991,7 +55174,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 50,
@@ -55802,7 +55988,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -56324,7 +56513,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 50,
@@ -57135,7 +57327,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -57661,7 +57856,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 50,
@@ -58488,7 +58686,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -61054,7 +61255,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -61121,7 +61325,7 @@
             "stats": "5/5/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 700,
-            "raw_morale": 48.67708333333333,
+            "raw_morale": 48.677083333333314,
             "combat_mode": "idle",
             "position": {
               "x": 480,
@@ -61132,7 +61336,7 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.9735416666666665,
+              "resolve": 0.9735416666666663,
               "shock": 0,
               "lost": 0,
               "broken": false,
@@ -61202,7 +61406,7 @@
             "stats": "5/3/0/1",
             "initial_stats": "5/5/0/1",
             "front_size": 300,
-            "raw_morale": 26.233198219913913,
+            "raw_morale": 26.266733504736273,
             "combat_mode": "idle",
             "position": {
               "x": 400,
@@ -61213,14 +61417,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.5246639643982782,
-              "shock": 0.008937369735588405,
+              "resolve": 0.5253346700947255,
+              "shock": 0.008926340960273423,
               "lost": 41,
               "broken": false,
               "break_scale": 1.1385793444836028
             },
             "losses": 41,
-            "inflicted": 24,
+            "inflicted": 25,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -61237,12 +61441,12 @@
             "side": 1,
             "type": "inf",
             "subtype": "line",
-            "size": 773,
+            "size": 772,
             "initial_size": 800,
             "stats": "5/4/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 41.393599074436,
+            "raw_morale": 41.15201854683516,
             "combat_mode": "idle",
             "position": {
               "x": 885,
@@ -61253,13 +61457,13 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.8278719814887199,
-              "shock": 0.0030301689968283713,
-              "lost": 35,
+              "resolve": 0.8230403709367032,
+              "shock": 0.003075797429866239,
+              "lost": 36,
               "broken": false,
               "break_scale": 0.7961760722793094
             },
-            "losses": 35,
+            "losses": 36,
             "inflicted": 41,
             "captured": 0,
             "guns_lost": 0,
@@ -61357,12 +61561,12 @@
             "side": 0,
             "type": "inf",
             "subtype": "line",
-            "size": 784,
+            "size": 783,
             "initial_size": 800,
             "stats": "6/6/1/0",
             "initial_stats": "6/6/1/0",
             "front_size": 800,
-            "raw_morale": 55.76665929117908,
+            "raw_morale": 55.33480607912376,
             "combat_mode": "idle",
             "position": {
               "x": 100,
@@ -61373,14 +61577,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.9294443215196514,
-              "shock": 0.002301648535652351,
-              "lost": 24,
+              "resolve": 0.922246767985396,
+              "shock": 0.0025250419265060117,
+              "lost": 26,
               "broken": false,
               "break_scale": 1.076762663685134
             },
-            "losses": 24,
-            "inflicted": 37,
+            "losses": 26,
+            "inflicted": 34,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -61397,12 +61601,12 @@
             "side": 1,
             "type": "inf",
             "subtype": "line",
-            "size": 775,
+            "size": 777,
             "initial_size": 800,
             "stats": "5/4/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 41.24344032753022,
+            "raw_morale": 41.98458272563458,
             "combat_mode": "idle",
             "position": {
               "x": 420,
@@ -61413,14 +61617,14 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.8248688065506045,
-              "shock": 0.003622488961951275,
-              "lost": 37,
+              "resolve": 0.8396916545126916,
+              "shock": 0.0033777547775919003,
+              "lost": 34,
               "broken": false,
               "break_scale": 0.8515397209932835
             },
-            "losses": 37,
-            "inflicted": 24,
+            "losses": 34,
+            "inflicted": 26,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -61499,7 +61703,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "closing",
-                "rate": 5.336640786461538
+                "rate": 5.385378461538461
               },
               {
                 "attacker": "w_south",
@@ -61511,13 +61715,13 @@
                 "attacker": "e_low",
                 "target": "w_slope",
                 "mode": "ranged",
-                "rate": 0.6620168808791208
+                "rate": 0.7693397802197801
               },
               {
                 "attacker": "w_slope",
                 "target": "e_low",
                 "mode": "ranged",
-                "rate": 0.9477434373626372
+                "rate": 0.8317186813186812
               }
             ],
             "units": {
@@ -61535,7 +61739,7 @@
                 "losses": 0,
                 "inflicted": 11,
                 "size": 700,
-                "morale": 48.67708333333333,
+                "morale": 48.677083333333314,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61553,19 +61757,19 @@
               },
               "w_cav": {
                 "losses": 40,
-                "inflicted": 24,
+                "inflicted": 25,
                 "size": 260,
-                "morale": 28.567552389530082,
+                "morale": 28.60143362923094,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_edge": {
-                "losses": 35,
+                "losses": 36,
                 "inflicted": 40,
-                "size": 765,
-                "morale": 42.976932407769326,
+                "size": 764,
+                "morale": 42.735351880168494,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61592,20 +61796,20 @@
                 "guns_lost": 0
               },
               "w_slope": {
-                "losses": 24,
-                "inflicted": 37,
-                "size": 776,
-                "morale": 55.76665929117908,
+                "losses": 26,
+                "inflicted": 34,
+                "size": 774,
+                "morale": 55.33480607912376,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_low": {
-                "losses": 37,
-                "inflicted": 24,
-                "size": 763,
-                "morale": 41.24344032753022,
+                "losses": 34,
+                "inflicted": 26,
+                "size": 766,
+                "morale": 41.98458272563458,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61628,9 +61832,9 @@
                 "start": 0,
                 "resolved_at": 2,
                 "outcome": "home",
-                "p_defender_breaks": 0.023934028252955847,
-                "p_falter": 0.6700097056878105,
-                "p_home": 0.30605626605923364
+                "p_defender_breaks": 0.023935948951402462,
+                "p_falter": 0.6699915281295286,
+                "p_home": 0.30607252291906895
               }
             ],
             "retargets": [],
@@ -61748,7 +61952,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "ranged",
-                "rate": 0.04716736511430906
+                "rate": 0.047535908398895134
               }
             ],
             "units": {
@@ -61766,7 +61970,7 @@
                 "losses": 0,
                 "inflicted": 0,
                 "size": 700,
-                "morale": 48.67708333333333,
+                "morale": 48.677083333333314,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61786,7 +61990,7 @@
                 "losses": 1,
                 "inflicted": 0,
                 "size": 259,
-                "morale": 26.233198219913913,
+                "morale": 26.266733504736273,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61795,8 +61999,8 @@
               "e_edge": {
                 "losses": 0,
                 "inflicted": 1,
-                "size": 765,
-                "morale": 41.393599074436,
+                "size": 764,
+                "morale": 41.15201854683516,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61825,8 +62029,8 @@
               "w_slope": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 776,
-                "morale": 55.76665929117908,
+                "size": 774,
+                "morale": 55.33480607912376,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61835,8 +62039,8 @@
               "e_low": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 763,
-                "morale": 41.24344032753022,
+                "size": 766,
+                "morale": 41.98458272563458,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -61982,14 +62186,14 @@
               "guns_lost": 0
             },
             "e_edge": {
-              "hits": 35,
+              "hits": 36,
               "killed": 9,
-              "wounded": 26,
+              "wounded": 27,
               "walking_wounded": 0,
               "wounded_captured": 0,
               "wounded_returned": 8,
               "captured_in_rout": 0,
-              "final_size": 773,
+              "final_size": 772,
               "guns_lost": 0
             },
             "e_deep": {
@@ -62015,25 +62219,25 @@
               "guns_lost": 0
             },
             "w_slope": {
-              "hits": 24,
-              "killed": 6,
-              "wounded": 18,
+              "hits": 26,
+              "killed": 7,
+              "wounded": 19,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 8,
+              "wounded_returned": 9,
               "captured_in_rout": 0,
-              "final_size": 784,
+              "final_size": 783,
               "guns_lost": 0
             },
             "e_low": {
-              "hits": 37,
-              "killed": 8,
-              "wounded": 29,
+              "hits": 34,
+              "killed": 7,
+              "wounded": 27,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 12,
+              "wounded_returned": 11,
               "captured_in_rout": 0,
-              "final_size": 775,
+              "final_size": 777,
               "guns_lost": 0
             }
           },
@@ -64170,7 +64374,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -66457,10 +66664,10 @@
         "meta": {},
         "seed": 2,
         "rng_state": [
-          3937728094,
-          2804716474,
-          3361556205,
-          1490277614
+          2835414256,
+          2145762793,
+          2553674131,
+          447878528
         ],
         "params": {
           "combat": {
@@ -66736,7 +66943,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -66798,12 +67008,12 @@
             "side": 0,
             "type": "inf",
             "subtype": "line",
-            "size": 700,
+            "size": 689,
             "initial_size": 700,
             "stats": "5/5/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 700,
-            "raw_morale": 48.89583333333333,
+            "raw_morale": 45.35669595671693,
             "combat_mode": "idle",
             "position": {
               "x": 480,
@@ -66814,14 +67024,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.9779166666666665,
-              "shock": 0,
-              "lost": 0,
+              "resolve": 0.9071339191343386,
+              "shock": 0.0015285262526363674,
+              "lost": 16,
               "broken": false,
               "break_scale": 0.906125969742664
             },
-            "losses": 0,
-            "inflicted": 18,
+            "losses": 16,
+            "inflicted": 16,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -66879,12 +67089,12 @@
             "side": 0,
             "type": "cav",
             "subtype": "light",
-            "size": 274,
+            "size": 294,
             "initial_size": 300,
-            "stats": "5/2/0/1",
+            "stats": "5/3/0/1",
             "initial_stats": "5/5/0/1",
             "front_size": 300,
-            "raw_morale": 20.0249042281407,
+            "raw_morale": 34.414999154091454,
             "combat_mode": "idle",
             "position": {
               "x": 400,
@@ -66895,14 +67105,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.40049808456281394,
-              "shock": 0.009464649603804928,
-              "lost": 41,
+              "resolve": 0.688299983081829,
+              "shock": 0.002341872132217559,
+              "lost": 8,
               "broken": false,
               "break_scale": 0.8767831588762557
             },
-            "losses": 41,
-            "inflicted": 25,
+            "losses": 8,
+            "inflicted": 0,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -66919,12 +67129,12 @@
             "side": 1,
             "type": "inf",
             "subtype": "line",
-            "size": 771,
+            "size": 788,
             "initial_size": 800,
             "stats": "5/4/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 41.39773851985941,
+            "raw_morale": 44.56812860734376,
             "combat_mode": "idle",
             "position": {
               "x": 885,
@@ -66935,14 +67145,14 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.8279547703971882,
-              "shock": 0.0037872378924308442,
-              "lost": 43,
+              "resolve": 0.8913625721468752,
+              "shock": 0.0014599742130543057,
+              "lost": 16,
               "broken": false,
               "break_scale": 0.9410215060486755
             },
-            "losses": 43,
-            "inflicted": 41,
+            "losses": 16,
+            "inflicted": 24,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -67039,12 +67249,12 @@
             "side": 0,
             "type": "inf",
             "subtype": "line",
-            "size": 787,
+            "size": 779,
             "initial_size": 800,
             "stats": "6/6/1/0",
             "initial_stats": "6/6/1/0",
             "front_size": 800,
-            "raw_morale": 57.36042870514852,
+            "raw_morale": 56.099107233292706,
             "combat_mode": "idle",
             "position": {
               "x": 100,
@@ -67055,14 +67265,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.9560071450858086,
-              "shock": 0.0017706627623391541,
-              "lost": 22,
+              "resolve": 0.9349851205548785,
+              "shock": 0.0023334802131857063,
+              "lost": 31,
               "broken": false,
               "break_scale": 1.4242489712566622
             },
-            "losses": 22,
-            "inflicted": 46,
+            "losses": 31,
+            "inflicted": 40,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -67079,12 +67289,12 @@
             "side": 1,
             "type": "inf",
             "subtype": "line",
-            "size": 770,
+            "size": 775,
             "initial_size": 800,
             "stats": "5/4/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 39.28772880198158,
+            "raw_morale": 40.93818259323982,
             "combat_mode": "idle",
             "position": {
               "x": 420,
@@ -67095,14 +67305,14 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.7857545760396316,
-              "shock": 0.0039006531072652705,
-              "lost": 46,
+              "resolve": 0.8187636518647965,
+              "shock": 0.0035692731895842498,
+              "lost": 40,
               "broken": false,
               "break_scale": 0.8676348075411568
             },
-            "losses": 46,
-            "inflicted": 22,
+            "losses": 40,
+            "inflicted": 31,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -67181,7 +67391,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "closing",
-                "rate": 5.336640786461538
+                "rate": 5.385378461538461
               },
               {
                 "attacker": "w_south",
@@ -67193,13 +67403,13 @@
                 "attacker": "e_low",
                 "target": "w_slope",
                 "mode": "ranged",
-                "rate": 0.6620168808791208
+                "rate": 0.7693397802197801
               },
               {
                 "attacker": "w_slope",
                 "target": "e_low",
                 "mode": "ranged",
-                "rate": 0.9477434373626372
+                "rate": 0.8317186813186812
               }
             ],
             "units": {
@@ -67214,10 +67424,10 @@
                 "guns_lost": 0
               },
               "w_south": {
-                "losses": 0,
-                "inflicted": 18,
-                "size": 700,
-                "morale": 48.89583333333333,
+                "losses": 16,
+                "inflicted": 16,
+                "size": 684,
+                "morale": 45.35669595671693,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67234,20 +67444,20 @@
                 "guns_lost": 0
               },
               "w_cav": {
-                "losses": 40,
-                "inflicted": 25,
-                "size": 260,
-                "morale": 22.725606536750476,
+                "losses": 6,
+                "inflicted": 0,
+                "size": 294,
+                "morale": 37.657270143528585,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_edge": {
-                "losses": 43,
-                "inflicted": 40,
-                "size": 757,
-                "morale": 42.981071853192745,
+                "losses": 16,
+                "inflicted": 22,
+                "size": 784,
+                "morale": 46.06812860734376,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67274,20 +67484,20 @@
                 "guns_lost": 0
               },
               "w_slope": {
-                "losses": 22,
-                "inflicted": 46,
-                "size": 778,
-                "morale": 57.36042870514852,
+                "losses": 31,
+                "inflicted": 40,
+                "size": 769,
+                "morale": 56.099107233292706,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_low": {
-                "losses": 46,
-                "inflicted": 22,
-                "size": 754,
-                "morale": 39.28772880198158,
+                "losses": 40,
+                "inflicted": 31,
+                "size": 760,
+                "morale": 40.93818259323982,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67309,10 +67519,10 @@
                 "target": "e_edge",
                 "start": 0,
                 "resolved_at": 2,
-                "outcome": "home",
-                "p_defender_breaks": 0.02762484180986567,
-                "p_falter": 0.6366899641745243,
-                "p_home": 0.33568519401561003
+                "outcome": "faltered",
+                "p_defender_breaks": 0.02762609071049146,
+                "p_falter": 0.6366792096095124,
+                "p_home": 0.3356946996799961
               }
             ],
             "retargets": [],
@@ -67430,7 +67640,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "ranged",
-                "rate": 0.04667411162291761
+                "rate": 0.05013531234857292
               }
             ],
             "units": {
@@ -67447,8 +67657,8 @@
               "w_south": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 700,
-                "morale": 48.89583333333333,
+                "size": 684,
+                "morale": 45.35669595671693,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67465,10 +67675,10 @@
                 "guns_lost": 0
               },
               "w_cav": {
-                "losses": 1,
+                "losses": 2,
                 "inflicted": 0,
-                "size": 259,
-                "morale": 20.0249042281407,
+                "size": 292,
+                "morale": 34.414999154091454,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67476,9 +67686,9 @@
               },
               "e_edge": {
                 "losses": 0,
-                "inflicted": 1,
-                "size": 757,
-                "morale": 41.39773851985941,
+                "inflicted": 2,
+                "size": 784,
+                "morale": 44.56812860734376,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67507,8 +67717,8 @@
               "w_slope": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 778,
-                "morale": 57.36042870514852,
+                "size": 769,
+                "morale": 56.099107233292706,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67517,8 +67727,8 @@
               "e_low": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 754,
-                "morale": 39.28772880198158,
+                "size": 760,
+                "morale": 40.93818259323982,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -67631,14 +67841,14 @@
               "guns_lost": 0
             },
             "w_south": {
-              "hits": 0,
-              "killed": 0,
-              "wounded": 0,
+              "hits": 16,
+              "killed": 4,
+              "wounded": 12,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 0,
+              "wounded_returned": 5,
               "captured_in_rout": 0,
-              "final_size": 700,
+              "final_size": 689,
               "guns_lost": 0
             },
             "w_gun": {
@@ -67653,25 +67863,25 @@
               "guns_lost": 0
             },
             "w_cav": {
-              "hits": 41,
-              "killed": 9,
-              "wounded": 32,
+              "hits": 8,
+              "killed": 2,
+              "wounded": 6,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 15,
+              "wounded_returned": 2,
               "captured_in_rout": 0,
-              "final_size": 274,
+              "final_size": 294,
               "guns_lost": 0
             },
             "e_edge": {
-              "hits": 43,
-              "killed": 7,
-              "wounded": 36,
+              "hits": 16,
+              "killed": 4,
+              "wounded": 12,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 14,
+              "wounded_returned": 4,
               "captured_in_rout": 0,
-              "final_size": 771,
+              "final_size": 788,
               "guns_lost": 0
             },
             "e_deep": {
@@ -67697,25 +67907,25 @@
               "guns_lost": 0
             },
             "w_slope": {
-              "hits": 22,
-              "killed": 4,
-              "wounded": 18,
+              "hits": 31,
+              "killed": 5,
+              "wounded": 26,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 9,
+              "wounded_returned": 10,
               "captured_in_rout": 0,
-              "final_size": 787,
+              "final_size": 779,
               "guns_lost": 0
             },
             "e_low": {
-              "hits": 46,
-              "killed": 9,
-              "wounded": 37,
+              "hits": 40,
+              "killed": 10,
+              "wounded": 30,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 16,
+              "wounded_returned": 15,
               "captured_in_rout": 0,
-              "final_size": 770,
+              "final_size": 775,
               "guns_lost": 0
             }
           },
@@ -69852,7 +70062,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -72418,7 +72631,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 80,
@@ -72485,7 +72701,7 @@
             "stats": "5/5/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 700,
-            "raw_morale": 46.54499901197133,
+            "raw_morale": 46.576333271227966,
             "combat_mode": "idle",
             "position": {
               "x": 480,
@@ -72496,14 +72712,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.9308999802394265,
-              "shock": 0.0012352450856929628,
+              "resolve": 0.9315266654245593,
+              "shock": 0.0012414184554484053,
               "lost": 11,
               "broken": false,
               "break_scale": 0.9789357744694057
             },
             "losses": 11,
-            "inflicted": 12,
+            "inflicted": 13,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -72566,7 +72782,7 @@
             "stats": "5/3/0/1",
             "initial_stats": "5/5/0/1",
             "front_size": 300,
-            "raw_morale": 33.28204186134512,
+            "raw_morale": 33.281978674900444,
             "combat_mode": "idle",
             "position": {
               "x": 400,
@@ -72577,8 +72793,8 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.6656408372269025,
-              "shock": 0.0009367232635109719,
+              "resolve": 0.6656395734980088,
+              "shock": 0.0009365712055852251,
               "lost": 11,
               "broken": false,
               "break_scale": 1.0412060156953316
@@ -72606,7 +72822,7 @@
             "stats": "5/5/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 45.562217344691646,
+            "raw_morale": 45.42887306032094,
             "combat_mode": "idle",
             "position": {
               "x": 885,
@@ -72617,13 +72833,13 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.9112443468938329,
-              "shock": 0.001102892749513326,
-              "lost": 12,
+              "resolve": 0.9085774612064188,
+              "shock": 0.0012633688705493817,
+              "lost": 13,
               "broken": false,
               "break_scale": 1.2485799061380043
             },
-            "losses": 12,
+            "losses": 13,
             "inflicted": 22,
             "captured": 0,
             "guns_lost": 0,
@@ -72721,12 +72937,12 @@
             "side": 0,
             "type": "inf",
             "subtype": "line",
-            "size": 779,
+            "size": 774,
             "initial_size": 800,
-            "stats": "6/6/1/0",
+            "stats": "6/5/1/0",
             "initial_stats": "6/6/1/0",
             "front_size": 800,
-            "raw_morale": 55.026229809292914,
+            "raw_morale": 53.71464561957188,
             "combat_mode": "idle",
             "position": {
               "x": 100,
@@ -72737,14 +72953,14 @@
               "facing": 90
             },
             "morale": {
-              "resolve": 0.917103830154882,
-              "shock": 0.002325560587886136,
-              "lost": 28,
+              "resolve": 0.8952440936595314,
+              "shock": 0.0028400105966804264,
+              "lost": 34,
               "broken": false,
               "break_scale": 1.0179904378633309
             },
-            "losses": 28,
-            "inflicted": 42,
+            "losses": 34,
+            "inflicted": 35,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -72761,12 +72977,12 @@
             "side": 1,
             "type": "inf",
             "subtype": "line",
-            "size": 771,
+            "size": 775,
             "initial_size": 800,
             "stats": "5/4/1/0",
             "initial_stats": "5/5/1/0",
             "front_size": 800,
-            "raw_morale": 39.872769822336075,
+            "raw_morale": 41.728020853821626,
             "combat_mode": "idle",
             "position": {
               "x": 420,
@@ -72777,14 +72993,14 @@
               "facing": 270
             },
             "morale": {
-              "resolve": 0.7974553964467215,
-              "shock": 0.00375325985171202,
-              "lost": 42,
+              "resolve": 0.8345604170764325,
+              "shock": 0.003110980434486046,
+              "lost": 35,
               "broken": false,
               "break_scale": 0.8236825922944894
             },
-            "losses": 42,
-            "inflicted": 28,
+            "losses": 35,
+            "inflicted": 34,
             "captured": 0,
             "guns_lost": 0,
             "rally": {
@@ -72863,7 +73079,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "closing",
-                "rate": 5.336640786461538
+                "rate": 5.385378461538461
               },
               {
                 "attacker": "w_south",
@@ -72875,13 +73091,13 @@
                 "attacker": "e_low",
                 "target": "w_slope",
                 "mode": "ranged",
-                "rate": 0.6620168808791208
+                "rate": 0.7693397802197801
               },
               {
                 "attacker": "w_slope",
                 "target": "e_low",
                 "mode": "ranged",
-                "rate": 0.9477434373626372
+                "rate": 0.8317186813186812
               }
             ],
             "units": {
@@ -72897,9 +73113,9 @@
               },
               "w_south": {
                 "losses": 11,
-                "inflicted": 12,
+                "inflicted": 13,
                 "size": 689,
-                "morale": 46.54499901197133,
+                "morale": 46.576333271227966,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -72919,17 +73135,17 @@
                 "losses": 11,
                 "inflicted": 0,
                 "size": 289,
-                "morale": 34.94870852801179,
+                "morale": 34.94864534156711,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_edge": {
-                "losses": 12,
+                "losses": 13,
                 "inflicted": 22,
-                "size": 788,
-                "morale": 47.22888401135831,
+                "size": 787,
+                "morale": 47.0955397269876,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -72956,20 +73172,20 @@
                 "guns_lost": 0
               },
               "w_slope": {
-                "losses": 28,
-                "inflicted": 42,
-                "size": 772,
-                "morale": 55.026229809292914,
+                "losses": 34,
+                "inflicted": 35,
+                "size": 766,
+                "morale": 53.71464561957188,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
                 "guns_lost": 0
               },
               "e_low": {
-                "losses": 42,
-                "inflicted": 28,
-                "size": 758,
-                "morale": 39.872769822336075,
+                "losses": 35,
+                "inflicted": 34,
+                "size": 765,
+                "morale": 41.728020853821626,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -72992,9 +73208,9 @@
                 "start": 0,
                 "resolved_at": 2,
                 "outcome": "faltered",
-                "p_defender_breaks": 0.0193400278220114,
-                "p_falter": 0.7162729972443919,
-                "p_home": 0.26438697493359675
+                "p_defender_breaks": 0.0193411746208978,
+                "p_falter": 0.7162607091645199,
+                "p_home": 0.2643981162145823
               }
             ],
             "retargets": [],
@@ -73112,7 +73328,7 @@
                 "attacker": "e_edge",
                 "target": "w_cav",
                 "mode": "ranged",
-                "rate": 0.049935065260450065
+                "rate": 0.050327156656029194
               }
             ],
             "units": {
@@ -73130,7 +73346,7 @@
                 "losses": 0,
                 "inflicted": 0,
                 "size": 689,
-                "morale": 46.54499901197133,
+                "morale": 46.576333271227966,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -73150,7 +73366,7 @@
                 "losses": 0,
                 "inflicted": 0,
                 "size": 289,
-                "morale": 33.28204186134512,
+                "morale": 33.281978674900444,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -73159,8 +73375,8 @@
               "e_edge": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 788,
-                "morale": 45.562217344691646,
+                "size": 787,
+                "morale": 45.42887306032094,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -73189,8 +73405,8 @@
               "w_slope": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 772,
-                "morale": 55.026229809292914,
+                "size": 766,
+                "morale": 53.71464561957188,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -73199,8 +73415,8 @@
               "e_low": {
                 "losses": 0,
                 "inflicted": 0,
-                "size": 758,
-                "morale": 39.872769822336075,
+                "size": 765,
+                "morale": 41.728020853821626,
                 "broken": false,
                 "broke_at": null,
                 "captured": 0,
@@ -73346,12 +73562,12 @@
               "guns_lost": 0
             },
             "e_edge": {
-              "hits": 12,
+              "hits": 13,
               "killed": 3,
-              "wounded": 9,
+              "wounded": 10,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 3,
+              "wounded_returned": 4,
               "captured_in_rout": 0,
               "final_size": 791,
               "guns_lost": 0
@@ -73379,25 +73595,25 @@
               "guns_lost": 0
             },
             "w_slope": {
-              "hits": 28,
-              "killed": 6,
-              "wounded": 22,
+              "hits": 34,
+              "killed": 8,
+              "wounded": 26,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 7,
+              "wounded_returned": 8,
               "captured_in_rout": 0,
-              "final_size": 779,
+              "final_size": 774,
               "guns_lost": 0
             },
             "e_low": {
-              "hits": 42,
-              "killed": 11,
-              "wounded": 31,
+              "hits": 35,
+              "killed": 10,
+              "wounded": 25,
               "walking_wounded": 0,
               "wounded_captured": 0,
-              "wounded_returned": 13,
+              "wounded_returned": 10,
               "captured_in_rout": 0,
-              "final_size": 771,
+              "final_size": 775,
               "guns_lost": 0
             }
           },
@@ -75542,7 +75758,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 0,
@@ -76202,7 +76421,10 @@
             "sample_step": 10,
             "edge_clear": 30,
             "elevation_scale": 100,
-            "elevation_max": 0.15
+            "elevation_max": 0.15,
+            "elevation_types": [
+              "art"
+            ]
           }
         },
         "time": 180,

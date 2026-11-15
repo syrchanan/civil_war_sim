@@ -598,8 +598,12 @@ export class Battle {
     return sightBetween(t, this.params.sight, p, this.unit(viewer).key[0], q, this.unit(target).key[0]);
   }
 
-  /** The share more (or less) the attacker's fire tells from its height over the target; 0 without terrain. */
+  /**
+   * The share more (or less) the attacker's fire tells from its height over the target; 0 without terrain, and for
+   * types not in `sight.elevation_types` (only artillery, by default).
+   */
   elevationBonus(attacker: string, target: string): number {
+    if (!this.params.sight.elevation_types.includes(this.unit(attacker).key[0])) return 0.0;
     const t = this.terrain;
     const p = this.unit(attacker).regiment.position;
     const q = this.unit(target).regiment.position;

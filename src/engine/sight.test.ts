@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { Battle, type Engagement, type OrderInput } from './battle';
 import defaults from './defaults.json';
 import { ValueError } from './errors';
-import { SightParams, type SightData } from './params';
+import { BattleParams, SightParams, type SightData } from './params';
 import { Rng } from './rng';
 import { Terrain } from './terrain';
 import { gridTerrain } from './testing';
-import { CavalryRegiment, type Position, Regiment } from './units';
+import { ArtilleryBattery, CavalryRegiment, type Position, Regiment } from './units';
 
 const at = (x: number, y: number): Position => ({ x, y, z: 0, cover: 0, terrain_type: 'open', facing: null });
 
@@ -73,16 +73,32 @@ describe('line of sight', () => {
 });
 
 describe('elevation', () => {
-  it('fire from higher ground tells more, uphill less, up to the limit', () => {
+  const battery = () => new ArtilleryBattery(72, '5/5/0/0', 8, 'battery');
+
+  it('a battery\'s fire from higher ground tells more, uphill less, up to the limit', () => {
     const p = new SightParams(defaults.params.sight as SightData);
     const slope = field((c) => Math.max(0, 20 - c));
-    const b = battle(slope, 55, 255);
+    const b = battle(slope, 55, 255, battery());
     expect(b.elevationBonus('a', 'x')).toBe(p.bonus(slope.heightAt(55, 25) - slope.heightAt(255, 25)));
-    expect(b.elevationBonus('x', 'a')).toBe(-b.elevationBonus('a', 'x'));
-    const flat = rates(battle(field(), 55, 255));
+    expect(b.elevationBonus('a', 'x')).toBeGreaterThan(0);
+    const flat = rates(battle(field(), 55, 255, battery()));
     expect(rates(b)['a ranged']).toBeCloseTo(flat['a ranged'] * (1 + b.elevationBonus('a', 'x')), 12);
-    expect(battle(field((c) => (c <= 10 ? 100 : 0)), 55, 255).elevationBonus('a', 'x')).toBe(p.elevation_max);
-    expect(battle(null).elevationBonus('a', 'x')).toBe(0);
+    expect(battle(field((c) => (c <= 10 ? 100 : 0)), 55, 255, battery()).elevationBonus('a', 'x')).toBe(p.elevation_max);
+    expect(battle(field((c) => (c <= 10 ? 0 : 100)), 55, 255, battery()).elevationBonus('a', 'x')).toBe(-p.elevation_max);
+    expect(battle(null, 50, 250, battery()).elevationBonus('a', 'x')).toBe(0);
+  });
+
+  it('infantry and cavalry gain nothing from the heights by default; the types are a setting', () => {
+    const slope = field((c) => Math.max(0, 20 - c));
+    expect(battle(slope, 55, 255).elevationBonus('a', 'x')).toBe(0);
+    expect(battle(slope, 55, 255, new CavalryRegiment(500, '5/5/0/0', 'light')).elevationBonus('a', 'x')).toBe(0);
+    expect(battle(slope, 55, 255, battery()).elevationBonus('x', 'a')).toBe(0); // the infantry below, firing up
+    const all = new Battle({
+      a: { side: 0, regiment: new Regiment(1000, '5/5/0/0') }, x: { side: 1, regiment: new Regiment(1000, '5/5/1/0') },
+    }, new Rng(3), BattleParams.fromDict({ sight: { elevation_types: ['inf', 'art'] } } as never), undefined, {}, slope);
+    all.units.get('a')!.regiment.position = at(55, 25);
+    all.units.get('x')!.regiment.position = at(255, 25);
+    expect(all.elevationBonus('a', 'x')).toBeGreaterThan(0);
   });
 });
 
@@ -95,7 +111,8 @@ describe('SightParams', () => {
 
   it.each([
     { eye_height: { inf: -1, cav: 3, art: 2 } }, { eye_height: { inf: 2 } }, { forest_height: -1 }, { sample_step: 0 },
-    { edge_clear: -1 }, { elevation_scale: 0 }, { elevation_max: 1.5 },
+    { edge_clear: -1 }, { elevation_scale: 0 }, { elevation_max: 1.5 }, { elevation_types: 'art' },
+    { elevation_types: ['tank'] }, { elevation_types: ['art', 'art'] },
   ])('rejects %j', (change) => {
     expect(() => new SightParams({ ...data, ...change } as SightData)).toThrow(ValueError);
   });
