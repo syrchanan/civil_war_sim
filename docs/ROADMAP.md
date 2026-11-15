@@ -304,7 +304,7 @@ see [Phase E](#phase-e--the-map).
 | # | Stage | Status |
 |---|---|---|
 | E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ✓ (2026-11-15) |
-| E2 | Landforms: heights that drain, ridges, hills and valleys, smoother slope; cliffs and bluffs as lines | ► next |
+| E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ► next |
 | E3 | Water: streams, rivers and lakes, crossings | ○ |
 | E4 | Fences, walls and buildings | ○ |
 | E5 | Roads and railways (cuts and embankments) | ○ |
@@ -1381,19 +1381,49 @@ come in E2–E5.
   vignette shows open ground for both until there are water and town scenes; the unit card names them.
 
 ### E2. Landforms ►
-Added 2026-11-15 (user: does elevation generation need a look in this phase? It does):
-- **Heights that drain.** The heights are layered noise today, full of pits with no outlet. Water (E3) runs downhill
-  to a lake or off the field, so pits are filled or become lakes, and streams follow (and cut) valleys.
-- **Slope that reads well.** With rough ground no longer standing in for slope, charging uphill (F3) reads slope
-  from the heights. Bilinear interpolation makes slope jump at every heights-cell edge: harmless for sight, visible
-  once slope has an effect. Consider smoother interpolation, and set `slopeAt` (E1) accordingly.
-- **Sharp features as lines.** At about a hundred cells across, the heights grid smooths a bluff into a slope.
-  Cliffs, bluffs and escarpments become a line kind (impassable to a charge, an edge for sight), like a railway's
-  cuts and embankments. Adds `cliff` (or `bluff`) to the line kinds in E1's format.
-- **Landforms, not just noise.** Battles turn on a ridge, a hill, a valley with its stream, a saddle (Cemetery
-  Ridge, Little Round Top). Presets that place recognisable landforms, perhaps named on the map, over the noise.
-- **Decide:** which landforms each preset makes; names; how the editor changes heights (E7: a raise / lower brush,
-  placing a landform, or only re-rolling).
+Added 2026-11-15 (user: does elevation generation need a look in this phase? It does). Brainstormed and decided
+with the user the same day.
+
+**Decided (user, 2026-11-15):**
+- **Placed landforms over gentle noise.** Each landform is a parametric shape: a ridge is a raised band along a
+  line, a hill a rounded bump, a valley a lowered band; also spurs, saddles, plateaus and swells / swales (low folds
+  that hide a brigade: dead ground, which line of sight already uses). A preset places a few; low noise adds texture.
+  The editor (E7) places, moves and resizes the same shapes.
+- **Heights that drain.** After placing, small hollows are filled so every cell drains to a field edge; large
+  hollows stay as basins for lakes (E3), and water follows the valleys.
+- **Landforms in the format**: `landforms: [{id, kind, name?, shape…}]`. Landforms of significance get names,
+  generated in a period style ("Hall's Ridge", "Round Top", "Culp's Hill"), labelled on the map (E6).
+- **The engine reads only the saved heights grid**, so a battle stays exact. The landforms list beside it is for
+  labels and editing: moving one in the editor rebuilds the heights from the landforms and the seed.
+- **A free brush in the editor** (E7) too, saved as a correction layer on the heights so a rebuild keeps it. The
+  layer's place in the format is added with the editor.
+- **Realistic heights, revisited now**: Cemetery Ridge stood about 13 yd above the ground before it, Little Round Top
+  about 50 yd above Plum Run, Marye's Heights about 17 yd above the plain. Today's presets span 7–50 yd across the
+  whole field, and the fire bonus for height (`elevation_scale` 100 yd, `elevation_max` 15%) is never reached on
+  them. Set landform heights and those two numbers together, so height is worth fighting for. This changes results
+  on purpose: re-record the fixtures, saying why.
+- **No smoother interpolation.** Charging uphill (F3) compares heights along the path, which bilinear heights give
+  smoothly; only the point slope jumps at cell edges, and `slopeAt` stays for the hover tooltip.
+- **Presets: dials and named types.** Dials for relief (flat, rolling, hilly, broken) and cover (open, mixed,
+  wooded), water later (E3); named types as starting points that set the dials ("a ridge line", "two ridges and a
+  valley", "river bluffs", "rolling farmland", "the wilderness"), which the admin can then adjust.
+- **Ridges lean across the field**, between the two deployment zones, as in the classic battle.
+- **Who holds the heights is the admin's choice**, by **placing the deployment zones** in setup (round 0) rather
+  than a "high ground to side A / B" switch. Zones are bands along each side's edge today (depth only, D4 / D8);
+  they become rectangles the admin places and sizes anywhere (the plan already saves `{x, y, w, h}`).
+- **Woods and rocks follow the landforms**: woods weighted to slopes and hilltops, valleys left open as farmland;
+  rough ground weighted to knobs and steep ground (Devil's Den), still from their own noise.
+
+**Also:**
+- **Cliffs and bluffs as lines.** The heights grid smooths a bluff into a slope (on the large field a cell is 80 yd),
+  so the sharp edge is a `cliff` line (E1's format), generated along bluffs and escarpments. **Its high side is on
+  its left as drawn**, so sight and charges can tell top from bottom; validated in `terrain.ts`.
+- **Tests**: seeded; every cell drains to an edge or a basin; a ridge's crest stands above its flanks and runs
+  across the field; named landforms; woods and rocks follow the weights.
+
+**Decide while planning:** the shapes' parameters and which landforms each named type makes; how names are drawn
+(a list of surnames and forms); how the dials map to landform counts and heights; the new `elevation_scale` /
+`elevation_max`.
 
 ### E3. Water ○
 - **Lakes**: contiguous low ground (the old plan); impassable, so no unit is deployed in one (`deploymentProblems`).
