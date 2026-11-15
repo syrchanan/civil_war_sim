@@ -19,7 +19,7 @@ import { type Dispatch, dispatch } from './dispatch';
 import {
   blockSize, clampToField, DEFAULT_ZONE_DEPTH, defaultFacing, defaultLayout, defaultZoneDepth, type Formation, formation,
   type Place, type Point, shiftInto, turned,
-  zoneBand, type ZoneRect,
+  zoneBand, zoneProblem, type ZoneRect, zonesOverlap,
 } from './field';
 import { type LayerKey, type Layers, loadLayers, saveLayers } from './mapLayers';
 import { NEW_REVIEW, readSetup, type Review, SETUP_FORMAT, SETUP_VERSION, type Setup } from './setupFile';
@@ -239,7 +239,8 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   const battleName = signal('');
   const startClock = signal<string | null>('13:00');
   const roundsPlanned = signal<number | null>(4);
-  const zoneDepth = signal<[number, number]>([DEFAULT_ZONE_DEPTH, DEFAULT_ZONE_DEPTH]);
+  // where each side deploys, placed by the admin in setup: bands along each side's own edge to start with
+  const zoneRects = signal<[ZoneRect, ZoneRect]>([zoneBand(0, DEFAULT_ZONE_DEPTH), zoneBand(1, DEFAULT_ZONE_DEPTH)]);
   const fieldSize = signal<FieldSize>(DEFAULT_FIELD); // the field for a new battle
   /** The field: the battle's own, else the one chosen in setup. */
   const field = computed<FieldSize>(() => {
@@ -281,7 +282,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   /** Admin: a new battle's field; the zones take their default depth on it. */
   function setField(size: FieldSize): void {
     fieldSize.value = size;
-    zoneDepth.value = [defaultZoneDepth(size), defaultZoneDepth(size)];
+    zoneRects.value = [zoneBand(0, defaultZoneDepth(size), size), zoneBand(1, defaultZoneDepth(size), size)];
     positions.value = {};
     mapView.value = null;
   }
@@ -295,10 +296,11 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
 
   /** A change to a side's army: whatever was approved or sent back must be looked at again. */
   const changed = (side: 0 | 1) => setReview(side, { approved: false, sentBack: false });
-  /** Where each side deploys: a band along its own edge of the field, as deep as the admin set. */
-  const zones = computed<Record<string, ZoneRect>>(() => ({
-    0: zoneBand(0, finite(zoneDepth.value[0]), fieldSize.value), 1: zoneBand(1, finite(zoneDepth.value[1]), fieldSize.value),
-  }));
+  /** Where each side deploys, as the admin placed it (a number not given counts as 0, for drawing). */
+  const zones = computed<Record<string, ZoneRect>>(() => {
+    const drawn = (z: ZoneRect) => ({ x: finite(z.x), y: finite(z.y), w: finite(z.w), h: finite(z.h) });
+    return { 0: drawn(zoneRects.value[0]), 1: drawn(zoneRects.value[1]) };
+  });
 
   /** The ground on the map: the battle's own; before the battle, generated from the spec and the seed. */
   const terrain = computed<Terrain | null>(() => {
@@ -1031,12 +1033,10 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     const r = roundsPlanned.value;
     if (r !== null && !wholeAtLeast(r, 1)) problems.push('Rounds planned must be a whole number, 1 or more.');
     for (const side of [0, 1] as const) {
-      const d = zoneDepth.value[side];
-      const most = fieldSize.value.height / 2;
-      if (!(Number.isFinite(d) && d > 0 && d <= most)) {
-        problems.push(`${sides.value[side]}'s zone must be 1 to ${most} yards deep.`);
-      }
+      const problem = zoneProblem(zoneRects.value[side], fieldSize.value);
+      if (problem !== null) problems.push(`${sides.value[side]}'s deployment zone ${problem}.`);
     }
+    if (zonesOverlap(zoneRects.value[0], zoneRects.value[1])) problems.push('The two deployment zones overlap.');
     return problems;
   }
 
@@ -1084,11 +1084,17 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     return build('deployment');
   }
 
-  /** Admin: change how deep a side's deployment zone is (yards from its own edge). */
-  function setZoneDepth(side: 0 | 1, depth: number): void {
-    const next: [number, number] = [...zoneDepth.value];
-    next[side] = depth;
-    zoneDepth.value = next;
+  /** Admin: place a side's deployment zone (yards), anywhere on the field: to give one side the heights, say. */
+  function setZone(side: 0 | 1, zone: ZoneRect): void {
+    const next: [ZoneRect, ZoneRect] = [...zoneRects.value];
+    next[side] = { ...zone };
+    zoneRects.value = next;
+  }
+
+  /** Admin: the zones back to bands along each side's own edge, at the default depth. */
+  function resetZones(): void {
+    const f = fieldSize.value;
+    zoneRects.value = [zoneBand(0, defaultZoneDepth(f), f), zoneBand(1, defaultZoneDepth(f), f)];
   }
 
   /**
@@ -1129,7 +1135,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     const setup: Setup & { format: string; version: number } = {
       format: SETUP_FORMAT, version: SETUP_VERSION, name: battleName.value, sides: [...sides.value],
       seed: seedSignal.value, ground: groundSpec.value === null ? null : { ...groundSpec.value }, round_length: duration.value,
-      rounds_planned: roundsPlanned.value, start_clock: startClock.value, zone_depth: [...zoneDepth.value],
+      rounds_planned: roundsPlanned.value, start_clock: startClock.value, zones: structuredClone(zoneRects.value),
       field: { ...fieldSize.value },
       units: structuredClone(units.value), review: structuredClone(review.value),
     };
@@ -1148,7 +1154,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     startClock.value = setup.start_clock;
     fieldSize.value = setup.field;
     mapView.value = null;
-    zoneDepth.value = setup.zone_depth;
+    zoneRects.value = setup.zones;
     units.value = setup.units;
     review.value = setup.review;
     positions.value = {};
@@ -1418,7 +1424,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     groupOrdered,
     field, fieldSize, setField, view, zoomMap, panMap, centreMap, fitMap,
     dispatchRound, dispatchOf, phase, sidebarTab, setTab, sidebarWide, setWide,
-    battleName, startClock, roundsPlanned, zoneDepth, zones, setZoneDepth, draftProblems, setupProblems, unitProblem,
+    battleName, startClock, roundsPlanned, zoneRects, zones, setZone, resetZones, draftProblems, setupProblems, unitProblem,
     review, sideProblems, approve, dropUnreadLines, setReviewNote, sendBack, outsideZone, openBattle,
     openDeployment, setupDownload,
     units, sides, seed: seedSignal, battle, revision, orderOfBattle: orderOfBattleView,

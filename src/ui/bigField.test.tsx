@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_FIELD, fieldOf, validatePlan } from '../engine';
 import { App } from './App';
 import { bigArmies, groupByOrg, UNATTACHED, unitsIn } from './bigBattle';
-import { blockSize, defaultZoneDepth, FIELD_PRESETS, linesNeeded, suggestField, zoneBand } from './field';
+import { blockSize, defaultZoneDepth, FIELD_PRESETS, linesNeeded, moveEdge, moveZone, suggestField, zoneBand } from './field';
 import { SETUP_VERSION } from './setupFile';
 import { createStore, fitInField, MIN_VIEW, type Store } from './store';
 import { generateTerrain, groundOf } from './terrainGen';
@@ -66,7 +66,7 @@ describe('store: the field', () => {
     s.moveUnit(s.units.value[0].id, { x: 10, y: 10 });
     s.setField(MEDIUM);
     expect(s.field.value).toEqual(MEDIUM);
-    expect(s.zoneDepth.value).toEqual([720, 720]);
+    expect(s.zoneRects.value).toEqual([zoneBand(0, 720, MEDIUM), zoneBand(1, 720, MEDIUM)]);
     expect(s.mapUnits.value[0].y).toBeGreaterThan(1000); // drawn up afresh in the bigger zones
     s.approve(0);
     s.approve(1);
@@ -91,13 +91,35 @@ describe('store: the field', () => {
     expect(u.field.value).toEqual(MEDIUM);
   });
 
-  it('the zone depth can be up to half the field', () => {
+  it('zones may lie anywhere on the field, not overlapping; Bands puts them back on the field\'s own size', () => {
     const s = createStore(1863);
     s.setField(LARGE);
-    s.setZoneDepth(0, 2400);
+    s.setZone(0, { x: 7000, y: 4000, w: 1000, h: 800 });
+    s.setZone(1, { x: 0, y: 0, w: 50, h: 50 });
     expect(s.setupProblems()).toEqual([]);
-    s.setZoneDepth(0, 2401);
-    expect(s.setupProblems()).toEqual(["Union's zone must be 1 to 2400 yards deep."]);
+    s.setZone(0, { x: 7000, y: 4000, w: 1001, h: 800 });
+    expect(s.setupProblems()).toEqual(["Union's deployment zone must lie on the field, at least 50 yards each way."]);
+    s.setZone(0, { x: 0, y: 0, w: 100, h: 100 });
+    expect(s.setupProblems()).toEqual(['The two deployment zones overlap.']);
+    s.setZone(0, { x: 50, y: 0, w: 100, h: 100 }); // touching is not overlapping
+    expect(s.setupProblems()).toEqual([]);
+    s.resetZones();
+    expect(s.zoneRects.value).toEqual([zoneBand(0, defaultZoneDepth(LARGE), LARGE), zoneBand(1, defaultZoneDepth(LARGE), LARGE)]);
+  });
+
+  it('a zone\'s edges and the zone itself move only as far as the field and the 50 yd least size allow', () => {
+    const z = { x: 100, y: 100, w: 200, h: 100 };
+    expect(moveEdge(z, 'top', -20)).toEqual({ x: 100, y: 0, w: 200, h: 200 });
+    expect(moveEdge(z, 'top', 180.4)).toEqual({ x: 100, y: 150, w: 200, h: 50 });
+    expect(moveEdge(z, 'bottom', 5000)).toEqual({ x: 100, y: 100, w: 200, h: 1100 });
+    expect(moveEdge(z, 'bottom', 0)).toEqual({ x: 100, y: 100, w: 200, h: 50 });
+    expect(moveEdge(z, 'left', 290)).toEqual({ x: 250, y: 100, w: 50, h: 100 });
+    expect(moveEdge(z, 'left', -9)).toEqual({ x: 0, y: 100, w: 300, h: 100 });
+    expect(moveEdge(z, 'right', 99999)).toEqual({ x: 100, y: 100, w: 1900, h: 100 });
+    expect(moveEdge(z, 'right', 120)).toEqual({ x: 100, y: 100, w: 50, h: 100 });
+    expect(moveZone(z, -500, 49.6)).toEqual({ x: 0, y: 150, w: 200, h: 100 });
+    expect(moveZone(z, 5000, 5000)).toEqual({ x: 1800, y: 1100, w: 200, h: 100 });
+    expect(moveZone(z, 0, 0, LARGE)).toEqual(z);
   });
 });
 

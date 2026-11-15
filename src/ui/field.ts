@@ -64,6 +64,50 @@ export function zoneBand(side: 0 | 1, depth: number, field: FieldSize = FIELD): 
   return { x: 0, y: side === 0 ? field.height - depth : 0, w: field.width, h: depth };
 }
 
+/** The smallest a deployment zone can be each way, in yards. */
+export const MIN_ZONE = 50;
+
+export type ZoneEdgeName = 'top' | 'right' | 'bottom' | 'left';
+
+/**
+ * A zone with one edge moved to `to` (yards: a y for the top or bottom, an x for the left or right), the opposite edge
+ * staying put; kept on the field and at least MIN_ZONE each way. Whole yards.
+ */
+export function moveEdge(z: ZoneRect, edge: ZoneEdgeName, to: number, field: FieldSize = FIELD): ZoneRect {
+  const [right, bottom] = [z.x + z.w, z.y + z.h];
+  const at = Math.round(to);
+  if (edge === 'top') {
+    const y = Math.min(bottom - MIN_ZONE, Math.max(0, at));
+    return { ...z, y, h: bottom - y };
+  }
+  if (edge === 'bottom') return { ...z, h: Math.min(field.height, Math.max(z.y + MIN_ZONE, at)) - z.y };
+  if (edge === 'left') {
+    const x = Math.min(right - MIN_ZONE, Math.max(0, at));
+    return { ...z, x, w: right - x };
+  }
+  return { ...z, w: Math.min(field.width, Math.max(z.x + MIN_ZONE, at)) - z.x };
+}
+
+/** A zone moved by (dx, dy) yards, as far as the field allows. Whole yards. */
+export function moveZone(z: ZoneRect, dx: number, dy: number, field: FieldSize = FIELD): ZoneRect {
+  return {
+    ...z,
+    x: Math.round(Math.min(field.width - z.w, Math.max(0, z.x + dx))),
+    y: Math.round(Math.min(field.height - z.h, Math.max(0, z.y + dy))),
+  };
+}
+
+/** What is wrong with a zone on the field (outside it, or smaller than MIN_ZONE either way), or null. */
+export function zoneProblem(z: ZoneRect, field: FieldSize): string | null {
+  const ok = [z.x, z.y, z.w, z.h].every(Number.isFinite) && z.w >= MIN_ZONE && z.h >= MIN_ZONE
+    && z.x >= 0 && z.y >= 0 && z.x + z.w <= field.width && z.y + z.h <= field.height;
+  return ok ? null : `must lie on the field, at least ${MIN_ZONE} yards each way`;
+}
+
+/** Do two zones overlap (more than touching)? */
+export const zonesOverlap = (a: ZoneRect, b: ZoneRect): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /** How many lines a side's units would stand in across a field (the default layout's wrapping). */
 export function linesNeeded(widths: number[], field: FieldSize): number {
   const room = field.width - 2 * MARGIN;

@@ -5,6 +5,7 @@
  */
 
 import { DEFAULT_FIELD, type FieldSize, validatePlan, validateOrg } from '../engine';
+import type { ZoneRect } from './field';
 import type { UnitDraft, UnitType } from './store';
 import { type GroundSpec, groundProblem } from './terrainGen';
 
@@ -29,7 +30,7 @@ export interface Setup {
   round_length: number; // minutes
   rounds_planned: number | null;
   start_clock: string | null;
-  zone_depth: [number, number]; // yards from each side's own edge
+  zones: [ZoneRect, ZoneRect]; // each side's deployment zone, yards
   field: FieldSize;
   units: UnitDraft[];
   review: [Review, Review];
@@ -69,7 +70,7 @@ export function readSetup(data: Record<string, unknown>): Setup {
     throw new Error(`Unsupported setup file version ${String(data.version)} (expected ${SETUP_VERSION}).`);
   }
   const { name, sides, seed, ground, round_length: length, rounds_planned: rounds, start_clock: clock,
-    zone_depth: depth, units } = data;
+    zones, units } = data;
   if (!isText(name) || !Array.isArray(sides) || sides.length !== 2 || !sides.every(isText)) {
     throw new Error('The setup needs a name and two side names.');
   }
@@ -87,8 +88,10 @@ export function readSetup(data: Record<string, unknown>): Setup {
   if (!(rounds === null || isNumber(rounds)) || !(clock === null || isText(clock))) {
     throw new Error('Rounds planned and the start clock must be a number and a time, or empty.');
   }
-  if (!Array.isArray(depth) || depth.length !== 2 || !depth.every(isNumber)) {
-    throw new Error('The setup needs a zone depth for each side.');
+  const isZone = (z: unknown) => typeof z === 'object' && z !== null
+    && ['x', 'y', 'w', 'h'].every((k) => isNumber((z as Record<string, unknown>)[k]));
+  if (!Array.isArray(zones) || zones.length !== 2 || !zones.every(isZone)) {
+    throw new Error('The setup needs a deployment zone {x, y, w, h} for each side.');
   }
   if (!Array.isArray(units)) throw new Error('The setup needs a list of units.');
   if (data.field === undefined || data.field === null) throw new Error('The setup needs a field.');
@@ -96,9 +99,11 @@ export function readSetup(data: Record<string, unknown>): Setup {
   const field = validatePlan({ field: data.field }).field ?? DEFAULT_FIELD;
   const review = data.review;
   if (!Array.isArray(review) || review.length !== 2) throw new Error('The setup\'s review must be a list, one per side.');
+  const zone = (z: ZoneRect): ZoneRect => ({ x: z.x, y: z.y, w: z.w, h: z.h });
   return {
+    zones: [zone(zones[0] as ZoneRect), zone(zones[1] as ZoneRect)],
     name, sides: [sides[0], sides[1]], seed, ground: spec, round_length: length, rounds_planned: rounds, start_clock: clock,
-    zone_depth: [depth[0], depth[1]], field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),
+    field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),
     review: [readReview(review[0]), readReview(review[1])],
   };
 }

@@ -156,20 +156,30 @@ function TheField({ store }: { store: Store }) {
   );
 }
 
+const ZONE_FIELDS: ['x' | 'y' | 'w' | 'h', string][] = [['x', 'x'], ['y', 'y'], ['w', 'width'], ['h', 'depth']];
+
 function Zones({ store }: { store: Store }) {
   return (
     <section class="setup-card">
       <h3>Deployment zones</h3>
-      <div class="pair">
-        {([0, 1] as const).map((side) => (
-          <label>{store.sides.value[side]} (yd deep)
-            <input type="number" min="1" max={store.fieldSize.value.height / 2} class="num" value={numberText(store.zoneDepth.value[side])}
-              aria-label={`${store.sides.value[side]} zone depth (yards)`}
-              onInput={(e) => store.setZoneDepth(side, toNumber(e.currentTarget.value))} />
-          </label>
-        ))}
-      </div>
-      <p class="note">Each side deploys in a band along its own edge of the field.</p>
+      {([0, 1] as const).map((side) => {
+        const zone = store.zoneRects.value[side];
+        return (
+          <fieldset class="zone-fields">
+            <legend>{store.sides.value[side]}</legend>
+            {ZONE_FIELDS.map(([key, label]) => (
+              <label>{label}
+                <input type="number" min="0" class="num" value={numberText(zone[key])}
+                  aria-label={`${store.sides.value[side]} zone ${label} (yards)`}
+                  onInput={(e) => store.setZone(side, { ...zone, [key]: toNumber(e.currentTarget.value) })} />
+              </label>
+            ))}
+          </fieldset>
+        );
+      })}
+      <button onClick={() => store.resetZones()}>Bands</button>
+      <p class="note">Each side deploys in its zone. Place the zones anywhere on the field (drag them on the map, or
+        their edges), to give one side the heights, say; Bands puts them back along each side's own edge.</p>
     </section>
   );
 }

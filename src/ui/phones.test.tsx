@@ -86,48 +86,70 @@ describe('pinching the map', () => {
   });
 });
 
-describe('a deployment zone\'s edge', () => {
-  const edge = (side: string) => screen.getByRole('slider', { name: new RegExp(`^${side} zone edge`) });
+describe('a deployment zone\'s edges and label', () => {
+  const edge = (side: string, which: string) => screen.getByRole('slider', { name: new RegExp(`^${side} zone ${which} edge`) });
+  const handle = (side: string) => screen.getByRole('button', { name: `Move the ${side} deployment zone` });
 
-  it('dragged to set the zone\'s depth, from a yard to half the field; let go, it stays', () => {
+  it('an edge dragged to resize the zone, the far edge staying put, kept on the field and 50 yd each way', () => {
     const s = createStore(1863);
     shown(s);
-    const union = edge('Union');
-    expect(union.getAttribute('aria-valuenow')).toBe('360');
-    fireEvent.pointerDown(union, { pointerId: 1, clientX: 500, clientY: 420 });
-    fireEvent.pointerMove(union, { pointerId: 1, clientX: 500, clientY: 400 }); // y 800: 400 yd deep
-    expect(s.zoneDepth.value[0]).toBe(400);
-    fireEvent.pointerMove(union, { pointerId: 1, clientX: 500, clientY: 0 });
-    expect(s.zoneDepth.value[0]).toBe(600);
-    fireEvent.pointerMove(union, { pointerId: 1, clientX: 500, clientY: 600 });
-    expect(s.zoneDepth.value[0]).toBe(1);
-    fireEvent.pointerUp(union, { pointerId: 1 });
-    fireEvent.pointerMove(union, { pointerId: 1, clientX: 500, clientY: 300 });
-    expect(s.zoneDepth.value[0]).toBe(1);
-    const confederate = edge('Confederate');
-    fireEvent.pointerDown(confederate, { pointerId: 2, clientX: 500, clientY: 180 });
-    fireEvent.pointerMove(confederate, { pointerId: 2, clientX: 500, clientY: 200 }); // y 400: 400 yd deep
-    expect(s.zoneDepth.value[1]).toBe(400);
+    const top = edge('Union', 'top');
+    expect(top.getAttribute('aria-valuenow')).toBe('840');
+    fireEvent.pointerDown(top, { pointerId: 1, clientX: 500, clientY: 420 });
+    fireEvent.pointerMove(top, { pointerId: 1, clientX: 500, clientY: 400 }); // y 800
+    expect(s.zoneRects.value[0]).toEqual({ x: 0, y: 800, w: 2000, h: 400 });
+    fireEvent.pointerMove(top, { pointerId: 1, clientX: 500, clientY: 590 }); // y 1180: kept 50 yd deep
+    expect(s.zoneRects.value[0]).toMatchObject({ y: 1150, h: 50 });
+    fireEvent.pointerUp(top, { pointerId: 1 });
+    fireEvent.pointerMove(top, { pointerId: 1, clientX: 500, clientY: 300 });
+    expect(s.zoneRects.value[0].y).toBe(1150);
+    const right = edge('Confederate', 'right');
+    fireEvent.pointerDown(right, { pointerId: 2, clientX: 1000, clientY: 100 });
+    fireEvent.pointerMove(right, { pointerId: 2, clientX: 600, clientY: 100 }); // x 1200
+    expect(s.zoneRects.value[1]).toEqual({ x: 0, y: 0, w: 1200, h: 360 });
+    expect(right.getAttribute('aria-orientation')).toBe('horizontal');
   });
 
-  it('or moved with the arrow keys, the way they point (Shift for bigger steps)', () => {
+  it('or moved with the arrow keys along its own way (Shift for bigger steps); other keys do nothing', () => {
     const s = createStore(1863);
     shown(s);
-    fireEvent.keyDown(edge('Union'), { key: 'ArrowUp' });
-    expect(s.zoneDepth.value[0]).toBe(370);
-    fireEvent.keyDown(edge('Union'), { key: 'ArrowDown', shiftKey: true });
-    expect(s.zoneDepth.value[0]).toBe(320);
-    fireEvent.keyDown(edge('Confederate'), { key: 'ArrowDown' });
-    fireEvent.keyDown(edge('Confederate'), { key: 'ArrowUp', shiftKey: true });
-    expect(s.zoneDepth.value[1]).toBe(320);
-    fireEvent.keyDown(edge('Union'), { key: 'x' });
-    expect(s.zoneDepth.value).toEqual([320, 320]);
+    fireEvent.keyDown(edge('Union', 'top'), { key: 'ArrowUp' });
+    expect(s.zoneRects.value[0]).toMatchObject({ y: 830, h: 370 });
+    fireEvent.keyDown(edge('Union', 'top'), { key: 'ArrowDown', shiftKey: true });
+    expect(s.zoneRects.value[0]).toMatchObject({ y: 880, h: 320 });
+    fireEvent.keyDown(edge('Confederate', 'bottom'), { key: 'ArrowDown' });
+    expect(s.zoneRects.value[1].h).toBe(370);
+    fireEvent.keyDown(edge('Confederate', 'left'), { key: 'ArrowRight', shiftKey: true });
+    expect(s.zoneRects.value[1]).toMatchObject({ x: 50, w: 1950 });
+    fireEvent.keyDown(edge('Confederate', 'left'), { key: 'ArrowUp' });
+    fireEvent.keyDown(edge('Union', 'top'), { key: 'ArrowLeft' });
+    expect(s.zoneRects.value).toEqual([{ x: 0, y: 880, w: 2000, h: 320 }, { x: 50, y: 0, w: 1950, h: 370 }]);
+  });
+
+  it('the label moves the whole zone, dragged or with the arrow keys, as far as the field allows', () => {
+    const s = createStore(1863);
+    s.setZone(0, { x: 200, y: 700, w: 600, h: 300 });
+    shown(s);
+    const union = handle('Union');
+    fireEvent.pointerDown(union, { pointerId: 1, clientX: 100, clientY: 400 });
+    fireEvent.pointerMove(union, { pointerId: 1, clientX: 150, clientY: 350 }); // 100 yd east, 100 north
+    expect(s.zoneRects.value[0]).toEqual({ x: 300, y: 600, w: 600, h: 300 });
+    fireEvent.pointerMove(union, { pointerId: 1, clientX: 150, clientY: 900 }); // past the bottom: stops there
+    expect(s.zoneRects.value[0]).toMatchObject({ y: 900 });
+    fireEvent.pointerUp(union, { pointerId: 1 });
+    fireEvent.pointerMove(union, { pointerId: 1, clientX: 0, clientY: 0 });
+    expect(s.zoneRects.value[0]).toMatchObject({ x: 300, y: 900 });
+    fireEvent.keyDown(handle('Union'), { key: 'ArrowLeft' });
+    fireEvent.keyDown(handle('Union'), { key: 'ArrowUp', shiftKey: true });
+    fireEvent.keyDown(handle('Union'), { key: 'Enter' });
+    expect(s.zoneRects.value[0]).toEqual({ x: 290, y: 850, w: 600, h: 300 });
   });
 
   it('only in setup, and only for the admin', () => {
     const player = createStore(1863, 'player');
     shown(player);
     expect(screen.queryAllByRole('slider')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /deployment zone/ })).toBeNull();
     cleanup();
     const s = createStore(1863);
     s.approve(0);

@@ -13,7 +13,9 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
 import { GROUND, type Ground, type GroundCode, type Terrain, type TerrainData } from '../engine';
-import { arcPath, bearing, declutter, FIELD, type LabelBox, type Point, turned } from './field';
+import {
+  arcPath, bearing, declutter, FIELD, type LabelBox, moveEdge, moveZone, type Point, turned, type ZoneEdgeName, type ZoneRect,
+} from './field';
 import { groupKey, groupName, groupOf, type GroupRef, type MapGroups, type MapViewBox } from './store';
 import { LAYERS, natoSymbol } from './mapLayers';
 import type { MapUnit, Store, TargetChoice } from './store';
@@ -439,21 +441,30 @@ const GROUPINGS: [MapGroups, string][] = [['regiment', 'Regiments'], ['brigade',
 
 const EDGE = 60; // yards (at the furniture scale): how thick a zone's draggable edge is to grab, a finger's width on a phone
 
+/** Arrow keys that move each edge, and which way (+1: towards larger x or y). */
+const EDGE_KEYS: Record<ZoneEdgeName, Record<string, number>> = {
+  top: { ArrowUp: -1, ArrowDown: 1 }, bottom: { ArrowUp: -1, ArrowDown: 1 },
+  left: { ArrowLeft: -1, ArrowRight: 1 }, right: { ArrowLeft: -1, ArrowRight: 1 },
+};
+
 /**
- * A zone's inner edge (side 0's top, side 1's bottom), dragged or moved with the arrow keys to set how deep the
- * zone is: in setup, for the admin, from 1 yard to half the field.
+ * One of a zone's four edges, dragged or moved with the arrow keys (Shift for 50 yd) to resize the zone: in setup,
+ * for the admin, kept on the field and at least MIN_ZONE yards each way.
  */
-function ZoneEdge({ store, side, zone }: { store: Store; side: 0 | 1; zone: { x: number; y: number; w: number; h: number } }) {
+function ZoneEdge({ store, side, zone, edge }: { store: Store; side: 0 | 1; zone: ZoneRect; edge: ZoneEdgeName }) {
   const dragging = useRef(false);
   const view = store.view.value;
   const k = furniture(view);
-  const height = store.field.value.height;
-  const set = (depth: number) => store.setZoneDepth(side, Math.round(Math.min(height / 2, Math.max(1, depth))));
-  const y = side === 0 ? zone.y : zone.y + zone.h;
-  const name = `${store.sides.value[side]} zone edge, ${zone.h} yards deep`;
+  const field = store.field.value;
+  const across = edge === 'top' || edge === 'bottom';
+  const at = { top: zone.y, bottom: zone.y + zone.h, left: zone.x, right: zone.x + zone.w }[edge];
+  const set = (to: number) => store.setZone(side, moveEdge(zone, edge, to, field));
+  const t = EDGE * k;
+  const box = across ? { x: zone.x, y: at - t / 2, width: zone.w, height: t } : { x: at - t / 2, y: zone.y, width: t, height: zone.h };
   return (
-    <rect class="zone-edge" x={zone.x} y={y - (EDGE * k) / 2} width={zone.w} height={EDGE * k} role="slider" tabindex={0}
-      aria-label={name} aria-valuenow={zone.h} aria-valuemin={1} aria-valuemax={height / 2} aria-orientation="vertical"
+    <rect class={`zone-edge ${across ? 'across' : 'along'}`} {...box} role="slider" tabindex={0}
+      aria-label={`${store.sides.value[side]} zone ${edge} edge, at ${at} yards`} aria-valuenow={at} aria-valuemin={0}
+      aria-valuemax={across ? field.height : field.width} aria-orientation={across ? 'vertical' : 'horizontal'}
       onPointerDown={(e) => {
         e.stopPropagation(); // the zone, not the map
         dragging.current = true;
@@ -461,38 +472,78 @@ function ZoneEdge({ store, side, zone }: { store: Store; side: 0 | 1; zone: { x:
       }}
       onPointerMove={(e) => {
         if (!dragging.current) return;
-        const at = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
-        set(side === 0 ? height - at.y : at.y);
+        const p = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        set(across ? p.y : p.x);
       }}
       onPointerUp={() => { dragging.current = false; }}
       onKeyDown={(e) => {
-        const step = e.shiftKey ? 50 : 10;
-        // the edge moves the way the arrow points: up the map deepens side 0's zone, down deepens side 1's
-        const by = { ArrowUp: side === 0 ? step : -step, ArrowDown: side === 0 ? -step : step }[e.key];
-        if (by === undefined) return;
+        const way = EDGE_KEYS[edge][e.key];
+        if (way === undefined) return;
         e.preventDefault();
-        set(zone.h + by);
+        set(at + way * (e.shiftKey ? 50 : 10));
       }} />
   );
 }
 
+const MOVE_KEYS: Record<string, [number, number]> = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+};
+
+/**
+ * A zone's label: dragged, or moved with the arrow keys (Shift for 50 yd), it places the whole zone elsewhere. The
+ * label, not the zone's whole area, so the map still pans inside a zone.
+ */
+function ZoneHandle({ store, side, zone, label }: { store: Store; side: 0 | 1; zone: ZoneRect; label: JSX.Element }) {
+  const from = useRef<Point | null>(null);
+  const view = store.view.value;
+  const field = store.field.value;
+  const move = (dx: number, dy: number) => store.setZone(side, moveZone(zone, dx, dy, field));
+  return (
+    <g class="zone-handle" role="button" tabindex={0} aria-label={`Move the ${store.sides.value[side]} deployment zone`}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        from.current = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (from.current === null) return;
+        const p = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        move(p.x - from.current.x, p.y - from.current.y);
+        from.current = p;
+      }}
+      onPointerUp={() => { from.current = null; }}
+      onKeyDown={(e) => {
+        const way = MOVE_KEYS[e.key];
+        if (way === undefined) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 50 : 10;
+        move(way[0] * step, way[1] * step);
+      }}>
+      {label}
+    </g>
+  );
+}
+
 function ZoneLayer({ store }: { store: Store }) {
+  const labelOf = (side: string, z: ZoneRect) => (
+    <text x={z.x + 24} y={side === '0' ? z.y + z.h - 24 : z.y + 44}>{store.sides.value[Number(side)]} deployment zone</text>
+  );
   store.revision.value; // the battle opens in place
   const b = store.battle.value;
   if (b !== null && b.plan.phase !== 'deployment') return null;
   const zones = b === null ? store.zones.value : b.plan.zones;
   const hidden = store.fogSide.value;
-  // before the battle the admin sets how deep each zone is; once deploying, they are the battle's
+  // before the battle the admin places each zone; once deploying, they are the battle's
   const editable = b === null && store.mode.value === 'admin';
   return (
     <g class="zones">
       {Object.entries(zones).filter(([side]) => Number(side) !== hidden).map(([side, z]) => (
         <g class={`zone side-${side}`}>
           <rect x={z.x} y={z.y} width={z.w} height={z.h} />
-          <text x={z.x + 24} y={side === '0' ? z.y + z.h - 24 : z.y + 44}>
-            {store.sides.value[Number(side)]} deployment zone
-          </text>
-          {editable && <ZoneEdge store={store} side={Number(side) as 0 | 1} zone={z} />}
+          {editable ? <ZoneHandle store={store} side={Number(side) as 0 | 1} zone={z} label={labelOf(side, z)} /> : labelOf(side, z)}
+          {editable && (['top', 'right', 'bottom', 'left'] as const).map((edge) => (
+            <ZoneEdge store={store} side={Number(side) as 0 | 1} zone={z} edge={edge} />
+          ))}
         </g>
       ))}
     </g>
