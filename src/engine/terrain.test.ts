@@ -222,7 +222,7 @@ describe('crossings', () => {
 });
 
 describe('buildings and settlements', () => {
-  const settlements = [{ id: 'gettysburg', name: 'Gettysburg', kind: 'town', at: [500, 500] }] as TerrainData['settlements'];
+  const settlements = [{ id: 'gettysburg', name: 'Gettysburg', kind: 'town', at: [500, 500], streets: [[[400, 500], [600, 500]]] }] as TerrainData['settlements'];
   const buildings = [
     { id: 'barn', at: [100, 100], width: 20, depth: 10, facing: 90, kind: 'barn', settlement: 'gettysburg' },
     { id: 'house', at: [100, 100], width: 20, depth: 10, facing: 0, kind: 'house', name: 'the widow Leister\'s' },
@@ -246,6 +246,9 @@ describe('buildings and settlements', () => {
     [{}, 'settlement 1 needs an id and a name'],
     [{ ...settlements[0], kind: 'hamlet' }, 'kind must be one of farm, village, town, city'],
     [{ ...settlements[0], at: [1] }, 'at must be [x, y]'],
+    [{ ...settlements[0], streets: [[[0, 0]]] }, 'streets must be lines of two or more'],
+    [{ ...settlements[0], streets: 'main' }, 'streets must be lines of two or more'],
+    [{ ...settlements[0], streets: [[[0, 0], [1, 'x']]] }, 'streets must be lines of two or more'],
   ])('refuses the settlement %j', (settlement, message) => {
     expect(() => new Terrain(flat({ settlements: [settlement as never] }))).toThrow(message);
   });

@@ -7,7 +7,9 @@ export { cosDeg, sinDeg } from './trig';
 export {
   decodeRuns, encodeRuns, GROUND, heightOn, LANDFORM_LINES, LOWERED, slopeOn, Terrain,
 } from './terrain';
-export type { Ground, GroundCode, LandformData, LandformKind, LineData, Point2, TerrainData } from './terrain';
+export type {
+  BuildingData, Ground, GroundCode, HeightsData, LandformData, LandformKind, LineData, Point2, SettlementData, TerrainData,
+} from './terrain';
 export {
   AftermathParams, BattleParams, ChargeParams, CombatParams, FlankParams, FlightParams, MatchupParams, MoraleParams,
   RallyParams, SightParams,

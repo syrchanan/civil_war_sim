@@ -88,6 +88,7 @@ export interface SettlementData {
   name: string;
   kind: (typeof SETTLEMENT_KINDS)[number];
   at: Point2;
+  streets?: Point2[][]; // a village's or town's streets, each two or more points: where roads meet it (E5)
 }
 
 export interface LandformData {
@@ -242,6 +243,10 @@ function checkSettlement(s: unknown, n: number): SettlementData {
     throw new ValueError(`settlement ${s.id}: kind must be one of ${SETTLEMENT_KINDS.join(', ')}.`);
   }
   if (!isPoint(s.at)) throw new ValueError(`settlement ${s.id}: at must be [x, y] in yards.`);
+  if (s.streets !== undefined && !(Array.isArray(s.streets)
+    && s.streets.every((st) => Array.isArray(st) && st.length >= 2 && st.every(isPoint)))) {
+    throw new ValueError(`settlement ${s.id}: streets must be lines of two or more [x, y].`);
+  }
   return s as unknown as SettlementData;
 }
 

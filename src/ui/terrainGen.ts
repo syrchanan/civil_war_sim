@@ -14,7 +14,8 @@ import defaults from '../engine/defaults.json';
 import { encodeRuns, heightOn, Rng, slopeOn, type TerrainData } from '../engine';
 import type { FieldSize } from '../engine';
 import { FIELD } from './field';
-import { bake, cliffsOf, fillHollows, layout, nameLandforms, type Relief } from './landforms';
+import { bake, cliffsOf, fillHollows, layout, nameLandforms, nearest, type Relief } from './landforms';
+import { type Land, settle, type SettlementSettings } from './settlements';
 import { lakeDepths, nameWater, riverCourse, streams, type WaterSettings } from './water';
 
 const cfg = defaults.terrain;
@@ -176,10 +177,8 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
   const forestCut = threshold(dry, share(cover.forest_share, dry.length));
   const open = rockiness.filter((_, i) => !lake[i] && woodiness[i] < forestCut);
   const roughCut = threshold(open, share(cover.rough_share + relief.rough_bonus, open.length));
-  let ground = '';
-  for (let i = 0; i < n; i++) {
-    ground += lake[i] ? 'l' : woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o';
-  }
+  const ground: string[] = [];
+  for (let i = 0; i < n; i++) ground.push(lake[i] ? 'l' : woodiness[i] >= forestCut ? 'f' : rockiness[i] >= roughCut ? 'r' : 'o');
 
   const flowing = new Rng((seed ^ 0x3c6ef372) >>> 0);
   const river = course === null ? null : course.line;
@@ -187,9 +186,21 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
     ? streams(heights.values, hGrid, depth.values.map((d) => d > 0), river, settings, field, flowing) : [];
   const watercourses = nameWater([...(river === null ? [] : [river]), ...brooks], cfg.names, surnames,
     cfg.stream_name_min_length, naming);
+
+  // farms, a village or a town: on the ground as it now is (built-up cells and cleared farmyards change it)
+  const cliffs = cliffsOf(landforms, cfg.cliff_slope);
+  const place: Land = { field, heights, ...gGrid, ground, river, streams: brooks, cliffs };
+  const type = (cfg.types as Record<string, { farm_factor?: number }>)[spec.type];
+  // on river bluffs the town stands by the river on the bluff's side, below it
+  const bluff = spec.type === 'river-bluffs' && river !== null ? landforms.find((l) => l.kind === 'ridge') : undefined;
+  const settled = settle(place, (cfg.settlement as Record<string, { farms: boolean; centre: string | null }>)[spec.settlement],
+    cfg as unknown as SettlementSettings, cfg.names, surnames, new Rng((seed ^ 0x9e3779b9) >>> 0), {
+      farmFactor: type.farm_factor ?? 1, broken: spec.relief === 'broken',
+      byRiver: bluff === undefined ? null : nearest(river!.points, bluff.axis[1]).side,
+    });
   return {
-    heights, ground: { ...gGrid, runs: encodeRuns(ground) },
-    lines: [...cliffsOf(landforms, cfg.cliff_slope), ...watercourses], crossings: [], buildings: [], settlements: [],
-    landforms, meta: { ...spec, seed, edited: false },
+    heights, ground: { ...gGrid, runs: encodeRuns(ground.join('')) },
+    lines: [...cliffs, ...watercourses, ...settled.fences], crossings: [], buildings: settled.buildings,
+    settlements: settled.settlements, landforms, meta: { ...spec, seed, edited: false },
   };
 }

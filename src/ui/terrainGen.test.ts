@@ -59,7 +59,7 @@ describe('generated terrain', () => {
     expect(Math.min(...data.heights.values)).toBe(0);
     expect(data.meta).toEqual({ ...RIDGE, seed: 1863, edited: false });
     expect(data.landforms.map((l) => l.kind)).toEqual(['ridge', 'hill', 'swale']);
-    expect([data.crossings, data.buildings, data.settlements]).toEqual([[], [], []]);
+    expect(data.crossings).toEqual([]);
     expect(new Terrain(data).toDict()).toEqual(data);
     expect(data.heights.values.every((h) => Math.round(h * 10) / 10 === h)).toBe(true);       // a tenth of a yard
   });
@@ -161,7 +161,7 @@ describe('generated terrain', () => {
 
   it('water: dry has none; streams bring lakes and streams; a river crosses the field with a few fords', () => {
     const dry = generateTerrain({ ...groundOf('custom'), water: 'dry' }, 1);
-    expect(dry.lines.filter((l) => l.kind !== 'cliff')).toEqual([]);
+    expect(dry.lines.filter((l) => l.kind === 'river' || l.kind === 'stream')).toEqual([]);
     expect(cellsOf(dry)).not.toContain('l');
     const wet = generateTerrain({ ...groundOf('custom'), water: 'streams' }, 1);
     expect(cellsOf(wet)).toContain('l');
@@ -205,4 +205,29 @@ describe('generated terrain', () => {
       expect(s.name !== undefined).toBe(lengthOf(s.points) >= cfg.stream_name_min_length);
     }
   });
+
+  it('settlements: none, farms, a village or a town, as the dial says; the town on river bluffs by the river', () => {
+    const at = (settlement: string, type = 'custom') => generateTerrain({ ...groundOf(type), settlement }, 2);
+    const none = at('none');
+    expect([none.settlements, none.buildings, none.lines.filter((l) => l.kind === 'fence' || l.kind === 'wall')])
+      .toEqual([[], [], []]);
+    expect(at('farms').settlements.every((s) => s.kind === 'farm')).toBe(true);
+    expect(at('village').settlements.filter((s) => s.kind === 'village')).toHaveLength(1);
+    const bluffs = generateTerrain(groundOf('river-bluffs'), 2);
+    const town = bluffs.settlements.find((s) => s.kind === 'town')!;
+    expect(cellsOf(bluffs)).toContain('b');
+    const river = bluffs.lines.find((l) => l.kind === 'river')!;
+    const t = new Terrain(bluffs);
+    expect(t.linesNear(town.at, 300).includes(t.lines.find((l) => l.id === river.id)!)).toBe(true);
+    // every surname used once across landforms, water and settlements
+    const named = [...bluffs.landforms, ...bluffs.lines, ...bluffs.settlements].filter((x) => x.name !== undefined)
+      .map((x) => x.name!.split(/[ ']|(?:town|ville|burg)$/)[0]);
+    expect(new Set(named).size).toBe(named.length);
+  });
+
+  it('the wilderness has fewer farms than open farmland', () => {
+    const farms = (type: string) => generateTerrain(groundOf(type), 3).settlements.filter((s) => s.kind === 'farm').length;
+    expect(farms('wilderness')).toBeLessThan(farms('rolling-farmland'));
+  });
 });
+
