@@ -125,15 +125,14 @@ export interface Run {
  * The terrain's cells as runs along each row: neighbours in the same height band (`bands` from the lowest to the
  * highest ground) become one rectangle, so the relief is a few hundred shapes rather than thousands.
  */
-export function reliefRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows'> & { heights: readonly number[] },
-  bands: number): Run[] {
-  const lo = Math.min(...t.heights);
-  const span = Math.max(...t.heights) - lo;
+export function reliefRuns(t: Readonly<TerrainData['heights']>, bands: number): Run[] {
+  const lo = Math.min(...t.values);
+  const span = Math.max(...t.values) - lo;
   const band = (h: number) => (span === 0 ? 0 : Math.min(bands - 1, Math.floor(((h - lo) / span) * bands)));
   const runs: Run[] = [];
   for (let r = 0; r < t.rows; r++) {
     for (let c = 0; c < t.columns; c++) {
-      const b = band(t.heights[r * t.columns + c]);
+      const b = band(t.values[r * t.columns + c]);
       const last = runs[runs.length - 1];
       if (c > 0 && last.band === b) last.width += t.cell;
       else runs.push({ x: c * t.cell, y: r * t.cell, width: t.cell, band: b });
@@ -143,7 +142,7 @@ export function reliefRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows'> & {
 }
 
 /** Runs of woods (f) and rough ground (r) along each row. */
-export function groundRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows' | 'ground'>):
+export function groundRuns(t: { cell: number; columns: number; rows: number; ground: string }):
   { x: number; y: number; width: number; code: string }[] {
   const runs: { x: number; y: number; width: number; code: string }[] = [];
   for (let r = 0; r < t.rows; r++) {
@@ -174,15 +173,15 @@ class TerrainLayer extends Component<{ terrain: Terrain; relief: boolean; woods:
       <g class="terrain">
         {relief && (
           <g class="relief">
-            {reliefRuns(t, RELIEF_BANDS).map((r) => (
-              <rect class={`band-${r.band}`} x={r.x} y={r.y} width={r.width} height={t.cell} />
+            {reliefRuns(t.heights, RELIEF_BANDS).map((r) => (
+              <rect class={`band-${r.band}`} x={r.x} y={r.y} width={r.width} height={t.heights.cell} />
             ))}
           </g>
         )}
         {woods && (
           <g class="woods">
-            {groundRuns(t).map((r) => (
-              <rect class={r.code === 'f' ? 'forest' : 'rough'} x={r.x} y={r.y} width={r.width} height={t.cell} />
+            {groundRuns({ ...t.groundGrid, ground: t.cells }).map((r) => (
+              <rect class={r.code === 'f' ? 'forest' : 'rough'} x={r.x} y={r.y} width={r.width} height={t.groundGrid.cell} />
             ))}
           </g>
         )}

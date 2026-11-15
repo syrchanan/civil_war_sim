@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import defaults from '../engine/defaults.json';
-import { Terrain } from '../engine';
+import { decodeRuns, Terrain, type TerrainData } from '../engine';
 import { FIELD } from './field';
 import { generateTerrain, gradientNoise, TERRAIN_PRESETS } from './terrainGen';
 
 const cfg = defaults.terrain;
+const cellsOf = (t: TerrainData) => decodeRuns(t.ground.runs, t.ground.columns * t.ground.rows);
 
 describe('gradient noise', () => {
   it('is smooth, bounded, zero on the lattice, and the same for the same seed', () => {
@@ -29,11 +30,11 @@ describe('generated terrain', () => {
 
   it('covers the field in cells, heights from 0 at the lowest ground, and loads as a Terrain', () => {
     const data = generateTerrain('hills', 1863);
-    expect([data.columns * data.cell, data.rows * data.cell]).toEqual([FIELD.width, FIELD.height]);
-    expect(Math.min(...data.heights)).toBe(0);
+    expect([data.heights.columns * data.heights.cell, data.heights.rows * data.heights.cell]).toEqual([FIELD.width, FIELD.height]);
+    expect(Math.min(...data.heights.values)).toBe(0);
     expect(data.meta).toEqual({ preset: 'hills', seed: 1863 });
     expect(new Terrain(data).toDict()).toEqual(data);
-    expect(data.heights.every((h) => Math.round(h * 10) / 10 === h)).toBe(true);       // a tenth of a yard
+    expect(data.heights.values.every((h) => Math.round(h * 10) / 10 === h)).toBe(true);       // a tenth of a yard
   });
 
   it('is the same for the same preset and seed, and differs otherwise', () => {
@@ -42,23 +43,25 @@ describe('generated terrain', () => {
   });
 
   it('flat ground has gentle relief, mountains steep; woods take about their share', () => {
-    const relief = (p: string) => Math.max(...generateTerrain(p, 11).heights);
+    const relief = (p: string) => Math.max(...generateTerrain(p, 11).heights.values);
     expect(relief('flat')).toBeLessThan(relief('hills'));
     expect(relief('hills')).toBeLessThan(relief('mountains'));
     for (const preset of TERRAIN_PRESETS) {
       const t = generateTerrain(preset, 11);
-      const forest = [...t.ground].filter((g) => g === 'f').length / t.ground.length;
+      const cells = cellsOf(t);
+      const forest = [...cells].filter((g) => g === 'f').length / cells.length;
       expect(forest).toBeCloseTo(cfg.presets[preset as keyof typeof cfg.presets].forest_share, 2);
     }
   });
 
   it('marks steep open ground rough, and only that', () => {
-    const t = generateTerrain('mountains', 3);
-    const at = (c: number, r: number) => t.heights[r * t.columns + c];
+    const data = generateTerrain('mountains', 3);
+    const t = { ...data.heights, cells: cellsOf(data) };
+    const at = (c: number, r: number) => t.values[r * t.columns + c];
     let rough = 0;
     for (let r = 0; r < t.rows; r++) {
       for (let c = 0; c < t.columns; c++) {
-        const g = t.ground[r * t.columns + c];
+        const g = t.cells[r * t.columns + c];
         const neighbours = [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]
           .filter(([i, j]) => i >= 0 && j >= 0 && i < t.columns && j < t.rows);
         const slope = Math.max(...neighbours.map(([i, j]) => Math.abs(at(i, j) - at(c, r)))) / t.cell;

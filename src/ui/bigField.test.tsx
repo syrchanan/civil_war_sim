@@ -54,8 +54,8 @@ describe('field helpers', () => {
 
   it('a large field\'s ground keeps about a hundred cells across', () => {
     const t = generateTerrain('hills', 7, LARGE);
-    expect([t.cell, t.columns, t.rows]).toEqual([80, 100, 60]);
-    expect(generateTerrain('hills', 7).cell).toBe(20);
+    expect([t.heights.cell, t.heights.columns, t.heights.rows]).toEqual([80, 100, 60]);
+    expect(generateTerrain('hills', 7).heights.cell).toBe(20);
   });
 });
 

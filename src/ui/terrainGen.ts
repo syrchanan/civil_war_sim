@@ -11,7 +11,7 @@
  */
 
 import defaults from '../engine/defaults.json';
-import { Rng, type TerrainData } from '../engine';
+import { encodeRuns, Rng, type TerrainData } from '../engine';
 import type { FieldSize } from '../engine';
 import { FIELD } from './field';
 
@@ -123,5 +123,9 @@ export function generateTerrain(preset: string, seed: number, field: FieldSize =
       ground += slope > cfg.rough_slope ? 'r' : 'o';
     }
   }
-  return { cell, columns, rows, heights, ground, meta: { preset, seed } };
+  const grid = { cell, columns, rows };
+  return {
+    heights: { ...grid, values: heights }, ground: { ...grid, runs: encodeRuns(ground) },
+    lines: [], crossings: [], buildings: [], settlements: [], meta: { preset, seed },
+  };
 }

@@ -48,13 +48,13 @@ describe('store: terrain', () => {
 
 describe('relief runs', () => {
   it('merge neighbouring cells of a row that fall in the same height band', () => {
-    const t = { cell: 10, columns: 4, rows: 2, heights: [0, 1, 9, 10, 10, 10, 10, 0], ground: 'oooooooo', meta: {} };
+    const t = { cell: 10, columns: 4, rows: 2, values: [0, 1, 9, 10, 10, 10, 10, 0] };
     // 0..10 in 5 bands of 2 yards: bands 0 0 4 4 / 4 4 4 0 (the top of the range is in the top band)
     expect(reliefRuns(t, 5)).toEqual([
       { x: 0, y: 0, width: 20, band: 0 }, { x: 20, y: 0, width: 20, band: 4 },
       { x: 0, y: 10, width: 30, band: 4 }, { x: 30, y: 10, width: 10, band: 0 },
     ]);
-    const flat = { ...t, heights: Array(8).fill(3) };
+    const flat = { ...t, values: Array(8).fill(3) };
     expect(reliefRuns(flat, 5)).toEqual([{ x: 0, y: 0, width: 40, band: 0 }, { x: 0, y: 10, width: 40, band: 0 }]);
   });
 });

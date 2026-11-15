@@ -6,6 +6,7 @@ import { ValueError } from './errors';
 import { SightParams, type SightData } from './params';
 import { Rng } from './rng';
 import { Terrain } from './terrain';
+import { gridTerrain } from './testing';
 import { CavalryRegiment, type Position, Regiment } from './units';
 
 const at = (x: number, y: number): Position => ({ x, y, z: 0, cover: 0, terrain_type: 'open', facing: null });
@@ -22,7 +23,7 @@ const field = (height: (c: number) => number = () => 0, ground: (c: number) => s
       g += ground(c);
     }
   }
-  return new Terrain({ cell: 10, columns, rows, heights, ground: g, meta: {} });
+  return new Terrain(gridTerrain(10, columns, rows, heights, g));
 };
 
 const battle = (terrain: Terrain | null, ax = 50, xx = 250, a: Regiment = new Regiment(1000, '5/5/0/0')) => {

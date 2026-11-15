@@ -18,7 +18,7 @@ import { Terrain, type TerrainData } from './terrain';
 import { ArtilleryBattery, CavalryRegiment, InfantryRegiment, type Position, Regiment } from './units';
 
 export const FORMAT = 'imperial-generals-battle';
-export const VERSION = 3;
+export const VERSION = 4;
 
 export interface UnitData {
   id: string;
