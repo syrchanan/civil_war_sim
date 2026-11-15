@@ -305,8 +305,8 @@ see [Phase E](#phase-e--the-map).
 |---|---|---|
 | E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ✓ (2026-11-15) |
 | E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ✓ (2026-11-15) |
-| E3 | Water: streams, rivers and lakes, crossings | ► next |
-| E4 | Fences, walls and buildings | ○ |
+| E3 | Water: streams, rivers and lakes, crossings | ✓ (2026-11-15) |
+| E4 | Fences, walls and buildings | ► next |
 | E5 | Roads and railways (cuts and embankments) | ○ |
 | E6 | The map in the client: layers, legend, map hover tooltip, presets | ○ |
 | E7 | The map editor: an admin tab to adjust the generated map or draw one from scratch | ○ |
@@ -1465,7 +1465,7 @@ with the user the same day.
   field, at least 50 yd each way, and not overlap. The setup file saves `zones` (not `zone_depth`).
 - **Not done here**: drawing names, contours and hill shading (E6); the editor (E7).
 
-### E3. Water ►
+### E3. Water ✓
 - **Lakes**: contiguous low ground (the old plan); impassable, so no unit is deployed in one (`deploymentProblems`).
 - **Streams and rivers**: lines running downhill to a lake or off the field (the old plan's "rivers ending in
   them"), with a depth along their length. Shallow stretches are fords (crossable, at a movement penalty); deep
@@ -1473,7 +1473,35 @@ with the user the same day.
 - In F: crossing slows and disorders a charge (F3); water doesn't block sight or fire.
 - **Decide:** how often each preset has water; how much of a stream or river is shallow.
 
-### E4. Fences, walls and buildings ○
+**Decided and built (2026-11-15):**
+- **A third dial, water**: dry, streams or river (user). Each type has its default: river bluffs a river, the rest
+  streams. A river map has streams too.
+- **Lakes** fill the basins E2 keeps (`basin_min_cells`, `basin_min_depth`), level to their spill height (user: a
+  level surface): the heights are the fully filled ones, and a 20 yd ground cell is lake where the basin's depth,
+  interpolated, exceeds `lake_min_depth` (0.3 yd), so the shore follows the basin, not the coarse heights cells. Dry
+  maps fill every hollow.
+- **The river** (`riverCourse`, `water.ts`) runs edge to edge along a valley of its own (2–4 yd deep, baked in so the
+  ground falls to it): at the foot of a bluff's steep face (60–150 yd past its spread), in the valley between two
+  ridges, or else across the middle where the ridges leave most room. Smoothed and cut into ~100 yd stretches, 20–50
+  yd wide, **deep with 1–3 fords** (user: rivers rarely shallow).
+- **Streams** (`streams`): the drainage by priority flood from the field's edge (each cell drains to the one that
+  reached it, so flats and lakes need no special case); a stream wherever at least `stream_min_area` (120 000 yd²)
+  drains, traced from its source to the edge (carried on to it), a lake, the river or a stream already traced (the
+  longest first, so main stems are whole). Smoothed (Chaikin), cut into ~40 yd stretches, **mostly shallow** with
+  deep stretches in runs, about 20% (user). Shorter than 300 yd dropped; at most 6, the biggest catchments first.
+  On the default field: 1–5 streams, 260–1300 yd long.
+- **Names**: the river ("{s} River", "{s} Creek") and streams at least 600 yd long ("{s} Run", "{s} Branch",
+  "{s} Creek"), from the same surname pool as the landforms, so no two share a family's name.
+- **Woods and rough ground** keep their shares of the whole field, drawn from the land the lakes leave.
+- **Deployment** (user): `Terrain.waterAt` (a lake cell, or within half a river's width of a deep stretch; fords
+  and streams are fine); round 1 stays closed while a unit stands in either, and the deploy panel lists them ("In a
+  lake or river", "N in the water" per brigade). A river's width is now required in the format.
+- **The map**: a Water layer (lakes; each river at its width, fords lighter; streams thin, shallow stretches dashed);
+  cliffs drawn dotted with the relief. Lakes left the woods layer ("Woods, rough ground and towns").
+- `crossings` stays empty: bridges come with roads (E5), pontoons with the editor (E7). Combat is unchanged
+  (fixtures re-recorded, no change). Generation: 20–50 ms on the default field, 0.17 s on the large one.
+
+### E4. Fences, walls and buildings ►
 - **Fences and walls** in field patterns and around farms; a wall is a stouter fence. In F: cover from the side
   facing the attacker (F2), and they slow and disorder a charge (F3). The old plan's first guesses: a fence at the
   target −15%, a fence crossed by the line of fire −10%.

@@ -16,6 +16,10 @@ Design decisions and status live in `docs/ROADMAP.md`.
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **Water** (Phase E, E3): a third ground dial (dry, streams, river). Lakes fill the land's basins, level; a river
+  crosses the field (at a bluff's foot, in a valley) with a few fords; streams follow the drainage, mostly shallow.
+  The river and long streams are named. A Water layer draws them. Deployment won't open round 1 while a unit stands
+  in a lake or a deep river.
 - **The ground is a type and two dials** (Phase E, E2): a ridge line, two ridges and a valley, river bluffs, rolling
   farmland, the wilderness or custom, with relief (flat to broken) and cover (open to wooded). The old presets are
   gone. Heights are placed, named landforms (ridges, hills, valleys…) at realistic heights over gentle noise, and the
