@@ -303,7 +303,7 @@ see [Phase E](#phase-e--the-map).
 
 | # | Stage | Status |
 |---|---|---|
-| E1 | What the ground is: kinds decided (all, plus railways), rough is rocky, lines free-form, the terrain format, fixture re-record tool | ► next (decisions 2026-11-15) |
+| E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ► next (decisions 2026-11-15) |
 | E2 | Water: streams, rivers and lakes, crossings | ○ |
 | E3 | Fences, walls and buildings | ○ |
 | E4 | Roads and railways (cuts and embankments) | ○ |
@@ -1302,37 +1302,51 @@ exists; a bare editor earlier could help test the generators (decide at E1).
   railway's profile, crossings).
 - **Admins can edit the map** (E6): start from the generator, adjust it, or draw one from scratch.
 
-**Still to decide:**
-- **Areas**: woods, rough ground and lakes stay on the 20 yd grid (cheap to look up, easy to paint, heights are a
-  grid anyway), or become polygons to match the lines. Lines over a grid is a fine mix; polygons are smoother but
-  every lookup becomes a point-in-polygon test.
-- **Buildings**: a point with a footprint and facing, or an area; a village as a cluster of them.
-- **Crossings**: fords and bridges as points on a river line (where roads cross, or placed).
-- **Railway profile**: level, embankment or cut per stretch, derived from the heights (a railway keeps a gentle
-  grade, so it cuts through rises and banks across hollows) and editable.
-- **The format**: one `terrain` object, for example `heights` and `ground` grids, `lines` (`{kind, points, …}`),
-  `buildings`; and the reading functions the engine will need named now even if F uses them first: the ground and
-  height at a point, the slope, the lines a segment crosses, the lines near a point.
-- **Old readers**: with no old battles, the readers for older state and player file versions (state v2, player
-  files v1–v2) could go too. A simplification, not required.
+**Decided (user, 2026-11-15, second round):**
+- **Areas stay on a grid**: woods, rough ground and lakes are cells, with the lines drawn over them.
+- **Buildings** stand alone (a farmhouse) or in clusters (a village, town or city).
+- **Crossings** come three ways: wherever water is shallow (a ford: crossable, at a movement penalty), wherever a road
+  crosses a stream or river (a bridge or a ford), and by hand: the admin marks any point as a crossing (a pontoon
+  bridge one side has built). So streams and rivers carry a depth along their length, shallow or deep.
+- **Railway profile** (level, embankment, cut) derived from the heights and editable.
+- **Old readers go**: state files before the current version, player files v1–v2, setups without a field, and any
+  other "older files" branch, with their tests and the v2 reference fixture.
+- **The editor** (E6) comes first only if it helps automated testing; it doesn't (see E6), so it stays last.
 
-**Built here:** the format, its reading functions (`terrain.ts`) and tests, and the **tool to re-record the golden
-fixtures** (moved from F0: the new format changes the fixtures with terrain). The generators come in E2–E4.
+**Still to decide:**
+- **Grid sizing.** Today the cell grows with the field (`terrainGen.ts`: about a hundred cells across at most, 20 yd
+  on the 2000 yd field), so on a 10 000 yd field a cell is 100 yd: too coarse for a wood's edge, a pond or a
+  village. Options: one fixed fine cell for any field (more cells: the state file, sight sampling and drawing them
+  all grow), or **separate grids**: heights coarse (they are smooth and interpolated anyway), ground fine. A fine
+  ground grid needs compact storage (runs of one letter) and drawing that merges cells into shapes rather than
+  one rectangle per cell.
+- **Settlements**: buildings as footprints (a rectangle with a facing); a village, town or city as a named group of
+  them. A town or city may be easier as a "built-up" ground kind with a few landmark buildings than as hundreds of
+  footprints.
+- **The format**: one `terrain` object: the `heights` and `ground` grids; `lines` (`{kind, points, …}`: depth
+  along water, profile along railways); `crossings` (`{at, kind: ford | bridge | pontoon | …, placed by hand?}`);
+  `buildings` and `settlements`. The reading functions the engine will need, named now even if F uses them first:
+  the ground and height at a point, the slope, the lines a segment crosses, the lines near a point.
+
+**Built here:** the format, its reading functions (`terrain.ts`) and tests, the old readers removed, and the **tool to
+re-record the golden fixtures** (moved from F0: the new format changes the fixtures with terrain). The generators
+come in E2–E4.
 
 ### E2. Water ○
 - **Lakes**: contiguous low ground (the old plan); impassable, so no unit is deployed in one (`deploymentProblems`).
 - **Streams and rivers**: lines running downhill to a lake or off the field (the old plan's "rivers ending in
-  them"). A stream can be crossed anywhere; a river only at a ford or bridge.
+  them"), with a depth along their length. Shallow stretches are fords (crossable, at a movement penalty); deep
+  water only at a crossing: a ford, a bridge where a road crosses (E4), or one the admin marks (E6).
 - In F: crossing slows and disorders a charge (F3); water doesn't block sight or fire.
-- **Decide:** how often each preset has water; how crossings are placed.
+- **Decide:** how often each preset has water; how much of a stream or river is shallow.
 
 ### E3. Fences, walls and buildings ○
 - **Fences and walls** in field patterns and around farms; a wall is a stouter fence. In F: cover from the side
   facing the attacker (F2), and they slow and disorder a charge (F3). The old plan's first guesses: a fence at the
   target −15%, a fence crossed by the line of fire −10%.
-- **Buildings**: farmsteads and a village, with their fences and the roads between them (E4). In F: cover, block
-  sight, maybe held by a unit.
-- **Decide:** what places fences and farms; how big a village gets.
+- **Buildings** (user, 2026-11-15): alone (a farmhouse) or clustered (a village, town or city), with their fences
+  and the roads between them (E4). In F: cover, block sight, maybe held by a unit.
+- **Decide:** what places fences and farms; how many settlements and how big, per preset.
 
 ### E4. Roads and railways ○
 - **Roads**: edge to edge and between farms and the village, crossing rivers at bridges and fords, around lakes
@@ -1354,7 +1368,11 @@ fixtures** (moved from F0: the new format changes the fixtures with terrain). Th
 - **A tab for admins** (user, 2026-11-15): start from the generator (pick a preset, re-roll the seed), adjust what
   it made, or start from a blank field. The map is part of setup and is saved in the state file like the rest.
 - **Tools**: paint ground (woods, rough, lake); draw, move and delete lines and set their kind and details
-  (crossings, a railway's profile); place buildings; undo.
+  (a water line's depth, a railway's profile); mark crossings anywhere (pontoons); place buildings and
+  settlements; undo.
+- **Why last** (user, 2026-11-15: first only if it helps automated testing): it doesn't. The generators are tested
+  in code (seeded, lakes contiguous, water runs downhill, lines inside the field), and F's tests build their maps
+  in code too. What the editor helps is looking at a map by eye, and E5 already draws each feature as it lands.
 - **Decide:** whether heights can be edited (raise / lower brush, or only re-rolled); whether the map can still
   change after deployment begins (probably not); whether players see the editor's map before deploying (they do
   today: the ground is part of the battle).
