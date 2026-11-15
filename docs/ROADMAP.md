@@ -303,8 +303,8 @@ see [Phase E](#phase-e--the-map).
 
 | # | Stage | Status |
 |---|---|---|
-| E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ► next (decisions 2026-11-15) |
-| E2 | Landforms: heights that drain, ridges, hills and valleys, smoother slope; cliffs and bluffs as lines | ○ |
+| E1 | What the ground is: kinds, rough, lines, crossings and settlements decided; grid sizing; the terrain format; old readers removed; fixture re-record tool | ✓ (2026-11-15) |
+| E2 | Landforms: heights that drain, ridges, hills and valleys, smoother slope; cliffs and bluffs as lines | ► next |
 | E3 | Water: streams, rivers and lakes, crossings | ○ |
 | E4 | Fences, walls and buildings | ○ |
 | E5 | Roads and railways (cuts and embankments) | ○ |
@@ -1285,7 +1285,7 @@ engine first would mean designing it twice.
 format again. E2's landforms come before water, which runs over them. E6 runs alongside, a layer per feature as it lands. E7, the editor, comes last, once every kind
 exists; a bare editor earlier could help test the generators (decide at E1).
 
-### E1. What the ground is ►
+### E1. What the ground is ✓
 **Decided (user, 2026-11-15):**
 - **Every kind is in**: woods, rough ground, streams, rivers, lakes, fences, stone walls, buildings, roads and
   railways. Their effects in Phase F:
@@ -1355,7 +1355,32 @@ terrain: {
 re-record the golden fixtures** (moved from F0: the new format changes the fixtures with terrain). The generators
 come in E2–E5.
 
-### E2. Landforms ○
+**Built (2026-11-15):**
+- **Old readers removed**: only the current state, player and setup file versions open (no version 2 states,
+  version 1–2 player files, setups without a field or review, or states missing later fields). Orders files
+  written by hand may still leave out the battle tag and a move's facing.
+- **The fixture recorder**: `npm run fixtures:record` (vitest in mode `record`; skipped in every other run)
+  re-records each golden battle's `final` by replaying it; the parity test and the recorder share one replay
+  (`fixtures/replay.ts`). Run it only when a result changes on purpose, and say why in the commit.
+- **The format** (`terrain.ts`, state **version 4**): as drafted above, with `cliff` among the line kinds,
+  building kinds house, barn, church, mill, other, and the crossing finder named `crossingNear(line, p, r)`.
+  Every part is validated on load. Readers: `heightAt`, `groundAt`, `slopeAt` (bilinear, level beyond the outermost
+  heights-cell centres), `linesCrossing` (a path through a line's corner crosses it once; a segment lying along
+  the path doesn't count), `linesNear`, `crossingNear`, `buildingAt` (the footprint turned to its facing). Runs are
+  saved canonically (`encodeRuns` / `decodeRuns`). `engine/testing.ts` builds one-grid terrain for tests.
+- **The proof**: the fixtures were converted to the new format and re-recorded; **no result changed** in any of the
+  37 golden battles.
+- **The generator** (`terrainGen.ts`): heights about `heights_across` (100) cells across; ground a fixed 20 yd cell
+  on any field; woods at the preset's `forest_share`, then rough (rocky) ground from its own noise at the preset's
+  `rough_share` of the field (first guesses, untuned: flat 3%, hills 8%, forest 5%, badlands 25%, mountains 15%;
+  `rough_scale` 120 yd). `rough_slope` is gone. Maps carry `meta.edited: false`. Generating takes about 35 ms on the
+  default field, 0.2 s on the large one, and 1.6 s on the largest custom field (20 000 × 20 000 yd): worth speeding
+  up if fields that big are used.
+- **The map**: each kind of ground (woods, rough, lake, built-up) is one SVG path of row runs, so a large field's
+  ground stays a handful of elements; lakes and built-up ground have colours (no generator makes them yet). The
+  vignette shows open ground for both until there are water and town scenes; the unit card names them.
+
+### E2. Landforms ►
 Added 2026-11-15 (user: does elevation generation need a look in this phase? It does):
 - **Heights that drain.** The heights are layered noise today, full of pits with no outlet. Water (E3) runs downhill
   to a lake or off the field, so pits are filled or become lakes, and streams follow (and cut) valleys.
