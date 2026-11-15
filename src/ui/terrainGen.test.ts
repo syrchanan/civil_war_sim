@@ -32,15 +32,16 @@ describe('types of ground and their dials', () => {
     expect(COVERS).toEqual(['open', 'mixed', 'wooded']);
     expect(typeName('ridge-line')).toBe('A ridge line');
     expect(WATERS).toEqual(['dry', 'streams', 'river']);
-    expect(groundOf('river-bluffs').water).toBe('river');
-    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'streams' });
+    expect(groundOf('river-bluffs')).toMatchObject({ water: 'river', settlement: 'town' });
+    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'streams', settlement: 'farms' });
   });
 
   it.each([
-    [{ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry' }, 'Unknown type of ground swamp'],
-    [{ type: 'custom', relief: 'alpine', cover: 'open', water: 'dry' }, 'Unknown relief alpine'],
-    [{ type: 'custom', relief: 'flat', cover: 'jungle', water: 'dry' }, 'Unknown cover jungle'],
-    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'ocean' }, 'Unknown water ocean'],
+    [{ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms' }, 'Unknown type of ground swamp'],
+    [{ type: 'custom', relief: 'alpine', cover: 'open', water: 'dry', settlement: 'farms' }, 'Unknown relief alpine'],
+    [{ type: 'custom', relief: 'flat', cover: 'jungle', water: 'dry', settlement: 'farms' }, 'Unknown cover jungle'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'ocean', settlement: 'farms' }, 'Unknown water ocean'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'city' }, 'Unknown settlement city'],
   ])('refuses %j', (spec, message) => {
     expect(groundProblem(spec)).toContain(message);
     expect(() => generateTerrain(spec, 1)).toThrow(message);
@@ -108,7 +109,7 @@ describe('generated terrain', () => {
     for (const cover of COVERS) {
       const want = cfg.cover[cover as keyof typeof cfg.cover];
       for (const relief of ['rolling', 'broken']) {
-        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover, water: 'streams' }, 11));
+        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover, water: 'streams', settlement: 'none' }, 11));
         const share = (code: string) => [...cells].filter((g) => g === code).length / cells.length;
         const bonus = cfg.relief[relief as keyof typeof cfg.relief].rough_bonus;
         expect(share('f')).toBeCloseTo(want.forest_share, 2);
@@ -118,7 +119,7 @@ describe('generated terrain', () => {
   });
 
   it('woods follow the landforms: more on the heights than in the low ground', () => {
-    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed', water: 'dry' }, 4);
+    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed', water: 'dry', settlement: 'farms' }, 4);
     const t = new Terrain(data);
     const cells = cellsOf(data);
     const top = Math.max(...data.heights.values);
@@ -136,7 +137,7 @@ describe('generated terrain', () => {
     const share = covers.wooded.forest_share;
     covers.wooded.forest_share = 1;
     try {
-      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'dry' }, 2, { width: 500, height: 500 })))
+      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'dry', settlement: 'farms' }, 2, { width: 500, height: 500 })))
         .toBe('f'.repeat(625));
     } finally {
       covers.wooded.forest_share = share;
@@ -149,7 +150,7 @@ describe('generated terrain', () => {
     flat.noise = 0;
     flat.count = { ridges: 0, hills: 0, valleys: 0, swells: 0 };
     try {
-      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed', water: 'dry' }, 1, { width: 500, height: 500 });
+      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed', water: 'dry', settlement: 'farms' }, 1, { width: 500, height: 500 });
       expect(data.landforms).toEqual([]);
       expect(data.heights.values.every((h) => h === 0)).toBe(true);
       expect(cellsOf(data)).toContain('f');

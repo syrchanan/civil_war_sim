@@ -428,37 +428,44 @@
         "name": "A ridge line",
         "relief": "hilly",
         "cover": "mixed",
-        "water": "streams"
+        "water": "streams",
+        "settlement": "village"
       },
       "two-ridges": {
         "name": "Two ridges and a valley",
         "relief": "hilly",
         "cover": "mixed",
-        "water": "streams"
+        "water": "streams",
+        "settlement": "farms"
       },
       "river-bluffs": {
         "name": "River bluffs",
         "relief": "hilly",
         "cover": "open",
-        "water": "river"
+        "water": "river",
+        "settlement": "town"
       },
       "rolling-farmland": {
         "name": "Rolling farmland",
         "relief": "rolling",
         "cover": "open",
-        "water": "streams"
+        "water": "streams",
+        "settlement": "village"
       },
       "wilderness": {
         "name": "The wilderness",
         "relief": "rolling",
         "cover": "wooded",
-        "water": "streams"
+        "water": "streams",
+        "settlement": "farms",
+        "farm_factor": 0.4
       },
       "custom": {
         "name": "Custom",
         "relief": "rolling",
         "cover": "mixed",
-        "water": "streams"
+        "water": "streams",
+        "settlement": "farms"
       }
     },
     "relief": {
@@ -582,6 +589,24 @@
         "river": true
       }
     },
+    "settlement": {
+      "none": {
+        "farms": false,
+        "centre": null
+      },
+      "farms": {
+        "farms": true,
+        "centre": null
+      },
+      "village": {
+        "farms": true,
+        "centre": "village"
+      },
+      "town": {
+        "farms": true,
+        "centre": "town"
+      }
+    },
     "noise_scale": 400,
     "forest_scale": 260,
     "rough_scale": 120,
@@ -637,7 +662,108 @@
         "Pry",
         "Newcomer",
         "Nicodemus",
-        "Miller"
+        "Miller",
+        "Adams",
+        "Baker",
+        "Barlow",
+        "Beck",
+        "Bell",
+        "Biggs",
+        "Bowen",
+        "Boyd",
+        "Brady",
+        "Burke",
+        "Butler",
+        "Byrd",
+        "Carter",
+        "Clark",
+        "Cobb",
+        "Cole",
+        "Cooper",
+        "Cox",
+        "Craig",
+        "Davis",
+        "Dean",
+        "Dixon",
+        "Dunn",
+        "Eaton",
+        "Ellis",
+        "Evans",
+        "Fisher",
+        "Ford",
+        "Foster",
+        "Gardner",
+        "Gibbs",
+        "Gordon",
+        "Graham",
+        "Gray",
+        "Hale",
+        "Hamilton",
+        "Harper",
+        "Harris",
+        "Hart",
+        "Hayes",
+        "Hobbs",
+        "Holt",
+        "Hooper",
+        "Howard",
+        "Hughes",
+        "Hunt",
+        "Irwin",
+        "Keller",
+        "Kemp",
+        "Knox",
+        "Lane",
+        "Lewis",
+        "Lowe",
+        "Lynch",
+        "Mason",
+        "McCoy",
+        "Mead",
+        "Moore",
+        "Morgan",
+        "Morris",
+        "Myers",
+        "Nash",
+        "Nelson",
+        "Noble",
+        "Owen",
+        "Page",
+        "Parker",
+        "Payne",
+        "Perry",
+        "Pierce",
+        "Porter",
+        "Potter",
+        "Powell",
+        "Price",
+        "Reed",
+        "Rhodes",
+        "Rice",
+        "Ross",
+        "Rowe",
+        "Russell",
+        "Shaw",
+        "Sharp",
+        "Sims",
+        "Slater",
+        "Sutton",
+        "Tate",
+        "Taylor",
+        "Todd",
+        "Tucker",
+        "Turner",
+        "Wade",
+        "Walker",
+        "Ward",
+        "Warren",
+        "Watts",
+        "Webb",
+        "Wells",
+        "Wheeler",
+        "Wilcox",
+        "Wright",
+        "Yates"
       ],
       "forms": {
         "ridge": [
@@ -665,6 +791,20 @@
           "{s} Run",
           "{s} Branch",
           "{s} Creek"
+        ],
+        "farm": [
+          "{s} Farm"
+        ],
+        "village": [
+          "{s}town",
+          "{s}ville",
+          "{s}burg"
+        ],
+        "town": [
+          "{s}town",
+          "{s}ville",
+          "{s}burg",
+          "{s} Court House"
         ]
       }
     },
@@ -687,6 +827,40 @@
     "stream_segment": 40,
     "stream_min_length": 300,
     "stream_max": 6,
-    "stream_name_min_length": 600
+    "stream_name_min_length": 600,
+    "farms_per_km2": [
+      3,
+      5
+    ],
+    "farm_spacing": 300,
+    "farm_buildings": [
+      2,
+      5
+    ],
+    "farmyard": [
+      60,
+      100
+    ],
+    "field_size": [
+      150,
+      300
+    ],
+    "field_fenced": 0.8,
+    "wall_share": 0.15,
+    "village_buildings": [
+      20,
+      40
+    ],
+    "village_size": 300,
+    "town_size": [
+      500,
+      800
+    ],
+    "town_landmarks": [
+      2,
+      4
+    ],
+    "second_centre_km2": 20,
+    "site_max_slope": 0.08
   }
 }

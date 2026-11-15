@@ -19,26 +19,28 @@ import { lakeDepths, nameWater, riverCourse, streams, type WaterSettings } from 
 
 const cfg = defaults.terrain;
 
-/** The ground for a new battle: a named type of ground and its three dials. */
+/** The ground for a new battle: a named type of ground and its four dials. */
 export interface GroundSpec {
   type: string;
   relief: string;
   cover: string;
   water: string;
+  settlement: string;
 }
 
 export const GROUND_TYPES: readonly string[] = Object.keys(cfg.types);
 export const RELIEFS: readonly string[] = Object.keys(cfg.relief);
 export const COVERS: readonly string[] = Object.keys(cfg.cover);
 export const WATERS: readonly string[] = Object.keys(cfg.water);
+export const SETTLEMENTS: readonly string[] = Object.keys(cfg.settlement);
 
 /** A type's name to show ('A ridge line'). */
 export const typeName = (type: string): string => (cfg.types as Record<string, { name: string }>)[type].name;
 
 /** A type with its own default dials. */
 export function groundOf(type: string): GroundSpec {
-  const t = (cfg.types as Record<string, { relief: string; cover: string; water: string }>)[type];
-  return { type, relief: t.relief, cover: t.cover, water: t.water };
+  const t = (cfg.types as Record<string, { relief: string; cover: string; water: string; settlement: string }>)[type];
+  return { type, relief: t.relief, cover: t.cover, water: t.water, settlement: t.settlement };
 }
 
 /** What is wrong with a spec (an unknown type or dial), or null. */
@@ -47,6 +49,7 @@ export function groundProblem(spec: GroundSpec): string | null {
   if (!RELIEFS.includes(spec.relief)) return `Unknown relief ${spec.relief}; one of ${RELIEFS.join(', ')}.`;
   if (!COVERS.includes(spec.cover)) return `Unknown cover ${spec.cover}; one of ${COVERS.join(', ')}.`;
   if (!WATERS.includes(spec.water)) return `Unknown water ${spec.water}; one of ${WATERS.join(', ')}.`;
+  if (!SETTLEMENTS.includes(spec.settlement)) return `Unknown settlement ${spec.settlement}; one of ${SETTLEMENTS.join(', ')}.`;
   return null;
 }
 
