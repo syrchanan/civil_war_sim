@@ -1313,20 +1313,42 @@ exists; a bare editor earlier could help test the generators (decide at E1).
   other "older files" branch, with their tests and the v2 reference fixture.
 - **The editor** (E6) comes first only if it helps automated testing; it doesn't (see E6), so it stays last.
 
-**Still to decide:**
-- **Grid sizing.** Today the cell grows with the field (`terrainGen.ts`: about a hundred cells across at most, 20 yd
-  on the 2000 yd field), so on a 10 000 yd field a cell is 100 yd: too coarse for a wood's edge, a pond or a
-  village. Options: one fixed fine cell for any field (more cells: the state file, sight sampling and drawing them
-  all grow), or **separate grids**: heights coarse (they are smooth and interpolated anyway), ground fine. A fine
-  ground grid needs compact storage (runs of one letter) and drawing that merges cells into shapes rather than
-  one rectangle per cell.
-- **Settlements**: buildings as footprints (a rectangle with a facing); a village, town or city as a named group of
-  them. A town or city may be easier as a "built-up" ground kind with a few landmark buildings than as hundreds of
-  footprints.
-- **The format**: one `terrain` object: the `heights` and `ground` grids; `lines` (`{kind, points, …}`: depth
-  along water, profile along railways); `crossings` (`{at, kind: ford | bridge | pontoon | …, placed by hand?}`);
-  `buildings` and `settlements`. The reading functions the engine will need, named now even if F uses them first:
-  the ground and height at a point, the slope, the lines a segment crosses, the lines near a point.
+- **Grid sizing** (2026-11-15): **two grids**. Heights stay coarse, about a hundred cells across as now (they are
+  smooth and interpolated anyway). Ground is a **fixed 20 yd cell on any field** (a 10 000 × 6 000 yd field is
+  150 000 cells), stored as runs of one letter and drawn as merged shapes, not a rectangle per cell. Today the one
+  grid's cell grows with the field (100 yd on a 10 000 yd field: too coarse for a wood's edge, a pond or a village).
+- **Settlements** (2026-11-15): farms and villages as building footprints (a rectangle with a facing) in a named
+  settlement; towns and cities as a **built-up** ground kind on the grid, with a few landmark buildings (a church,
+  a seminary) rather than hundreds of footprints.
+
+**The format (draft, 2026-11-15; to review before building):**
+```
+terrain: {
+  heights:  { cell, columns, rows, values: number[] }   // coarse; yards above the lowest ground, at cell centres
+  ground:   { cell: 20, columns, rows, runs: "o812f14o96…" } // row by row, a letter and its run length:
+                                                        // o open, f forest, r rough, l lake, b built-up
+  lines: [{ id, kind, points: [[x, y], …], name?,       // yards; kind: stream | river | fence | wall | road | railway
+            depth?: ("shallow" | "deep")[],             // streams, rivers: one per segment; shallow is a ford
+            width?: number,                             // rivers, yards
+            profile?: ("level" | "embankment" | "cut")[], // railways: one per segment, derived from heights
+            unfinished?: boolean }]                     // railways: a bed with no rails
+  crossings: [{ line, at: [x, y], kind: "ford" | "bridge" | "pontoon", by: "generator" | "admin" }]
+  buildings: [{ id, at: [x, y], width, depth, facing, kind, settlement?, name? }] // kind: house, barn, church, …
+  settlements: [{ id, name, kind: "farm" | "village" | "town" | "city", at: [x, y] }]
+  meta: { preset, seed, edited }                        // edited: changed by hand in the editor (E6)
+}
+```
+- **Per segment** (depth, profile): a line is split into segments between its points, and each carries one value;
+  the editor splits a segment to change part of it.
+- **Shallow water** is crossable all along it; `crossings` are the points where deep water can be crossed (a road's
+  bridge or ford, a pontoon), and give the engine one place to look.
+- **Reading functions** (`terrain.ts`), named now even if F uses them first: `heightAt` and `groundAt` (as now),
+  `slopeAt` (from the heights), `linesCrossing(a, b)` (each line a segment crosses: where, its kind, the
+  segment's depth or profile, a crossing there), `linesNear(p, r)`, `buildingAt(p)`. Exact arithmetic only (+ − × ÷,
+  floor), so a battle replays the same everywhere.
+- **What the engine reads today is unchanged**: sight still checks heights and forest; nothing yet reads rough
+  ground, water, lines or buildings. So re-recording the golden fixtures in the new format should change no result,
+  a check the tool gives for free.
 
 **Built here:** the format, its reading functions (`terrain.ts`) and tests, the old readers removed, and the **tool to
 re-record the golden fixtures** (moved from F0: the new format changes the fixtures with terrain). The generators
