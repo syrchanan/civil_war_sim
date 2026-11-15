@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from './App';
-import { groundRuns, reliefRuns } from './MapView';
+import { groundPaths, reliefRuns } from './MapView';
 import { createStore } from './store';
 import { generateTerrain, threshold } from './terrainGen';
 
@@ -60,11 +60,20 @@ describe('relief runs', () => {
 });
 
 describe('ground runs and the woods threshold', () => {
-  it('runs of the same ground along a row; open ground breaks them, and so does a change of ground', () => {
+  it('one path per kind of ground: a rectangle per run along a row; open ground is left out', () => {
     const t = { cell: 10, columns: 5, rows: 1, ground: 'ffrro' };
-    expect(groundRuns(t)).toEqual([{ x: 0, y: 0, width: 20, code: 'f' }, { x: 20, y: 0, width: 20, code: 'r' }]);
-    expect(groundRuns({ ...t, ground: 'fofoo' })).toEqual([{ x: 0, y: 0, width: 10, code: 'f' },
-      { x: 20, y: 0, width: 10, code: 'f' }]);
+    expect(groundPaths(t)).toEqual([{ kind: 'forest', d: 'M0 0h20v10h-20z' }, { kind: 'rough', d: 'M20 0h20v10h-20z' }]);
+    expect(groundPaths({ ...t, ground: 'fofoo' })).toEqual([{ kind: 'forest', d: 'M0 0h10v10h-10zM20 0h10v10h-10z' }]);
+    expect(groundPaths({ ...t, ground: 'ooooo' })).toEqual([]);
+  });
+
+  it('in GROUND\'s order, whatever comes first on the map; rows each start their own rectangles', () => {
+    // row 0: b b l, row 1: l f o; the lake runs on from one row to the next, as two rectangles
+    const t = { cell: 20, columns: 3, rows: 2, ground: 'bbllfo' };
+    expect(groundPaths(t)).toEqual([
+      { kind: 'forest', d: 'M20 20h20v20h-20z' }, { kind: 'lake', d: 'M40 0h20v20h-20zM0 20h20v20h-20z' },
+      { kind: 'built-up', d: 'M0 0h40v20h-40z' },
+    ]);
   });
 
   it('the share of values at or above the threshold; none at a share of 0', () => {
@@ -82,9 +91,9 @@ describe('the client', () => {
     fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'forest' } });
     expect(store.terrainPreset.value).toBe('forest');
     expect(document.querySelectorAll('.relief rect').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.woods rect').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.woods .forest').length).toBe(1);
     fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'mountains' } });
-    expect(document.querySelectorAll('.woods .rough').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.woods .rough').length).toBe(1);
     const layers = screen.getByRole('group', { name: 'Map layers' });
     fireEvent.click(within(layers).getByLabelText('Relief'));
     expect(document.querySelector('.relief')).toBeNull();

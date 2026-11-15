@@ -12,7 +12,7 @@ import { Component, type JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
-import type { Terrain, TerrainData } from '../engine';
+import { GROUND, type Ground, type GroundCode, type Terrain, type TerrainData } from '../engine';
 import { arcPath, bearing, declutter, FIELD, type LabelBox, type Point, turned } from './field';
 import { groupKey, groupName, groupOf, type GroupRef, type MapGroups, type MapViewBox } from './store';
 import { LAYERS, natoSymbol } from './mapLayers';
@@ -141,24 +141,28 @@ export function reliefRuns(t: Readonly<TerrainData['heights']>, bands: number): 
   return runs;
 }
 
-/** Runs of woods (f) and rough ground (r) along each row. */
-export function groundRuns(t: { cell: number; columns: number; rows: number; ground: string }):
-  { x: number; y: number; width: number; code: string }[] {
-  const runs: { x: number; y: number; width: number; code: string }[] = [];
+/**
+ * The ground other than open, as one SVG path per kind (in GROUND's order): each run of a row is a rectangle in its
+ * kind's path, so even a large field's hundreds of thousands of cells are a handful of elements.
+ */
+export function groundPaths(t: { cell: number; columns: number; rows: number; ground: string }):
+  { kind: Ground; d: string }[] {
+  const paths = new Map<string, string>();
   for (let r = 0; r < t.rows; r++) {
-    let open = true;
-    for (let c = 0; c < t.columns; c++) {
+    let c = 0;
+    while (c < t.columns) {
       const code = t.ground[r * t.columns + c];
-      const last = runs[runs.length - 1];
-      if (code === 'o') open = true;
-      else if (!open && last.code === code) last.width += t.cell;
-      else {
-        runs.push({ x: c * t.cell, y: r * t.cell, width: t.cell, code });
-        open = false;
+      let end = c + 1;
+      while (end < t.columns && t.ground[r * t.columns + end] === code) end++;
+      if (code !== 'o') {
+        const w = (end - c) * t.cell;
+        paths.set(code, `${paths.get(code) ?? ''}M${c * t.cell} ${r * t.cell}h${w}v${t.cell}h-${w}z`);
       }
+      c = end;
     }
   }
-  return runs;
+  return (Object.keys(GROUND) as GroundCode[]).filter((code) => paths.has(code))
+    .map((code) => ({ kind: GROUND[code], d: paths.get(code)! }));
 }
 
 /** The ground, drawn once per terrain and layer choice (thousands of cells: not redrawn on every move). */
@@ -180,9 +184,7 @@ class TerrainLayer extends Component<{ terrain: Terrain; relief: boolean; woods:
         )}
         {woods && (
           <g class="woods">
-            {groundRuns({ ...t.groundGrid, ground: t.cells }).map((r) => (
-              <rect class={r.code === 'f' ? 'forest' : 'rough'} x={r.x} y={r.y} width={r.width} height={t.groundGrid.cell} />
-            ))}
+            {groundPaths({ ...t.groundGrid, ground: t.cells }).map((p) => <path class={p.kind} d={p.d} />)}
           </g>
         )}
       </g>
