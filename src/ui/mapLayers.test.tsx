@@ -15,9 +15,9 @@ describe('layers', () => {
   it('each has a key, a label, a group and a default; keys are unique', () => {
     expect(new Set(LAYERS.map((l) => l.key)).size).toBe(LAYERS.length);
     expect(LAYERS.map((l) => l.key))
-      .toEqual(['symbols', 'labels', 'allArcs', 'arrows', 'relief', 'woods', 'water', 'buildings', 'grid', 'scale']);
+      .toEqual(['symbols', 'labels', 'allArcs', 'arrows', 'relief', 'woods', 'water', 'roads', 'buildings', 'grid', 'scale']);
     expect(LAYERS.filter((l) => l.default).map((l) => l.key))
-      .toEqual(['symbols', 'labels', 'arrows', 'relief', 'woods', 'water', 'buildings', 'grid', 'scale']);
+      .toEqual(['symbols', 'labels', 'arrows', 'relief', 'woods', 'water', 'roads', 'buildings', 'grid', 'scale']);
   });
 
   it('are remembered per viewer; unknown or broken saved values fall back to the defaults', () => {

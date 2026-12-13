@@ -113,7 +113,9 @@ describe('the client', () => {
     fireEvent.change(screen.getByLabelText('Ground cover'), { target: { value: 'mixed' } });
     fireEvent.change(screen.getByLabelText('Ground water'), { target: { value: 'river' } });
     fireEvent.change(screen.getByLabelText('Ground settlement'), { target: { value: 'village' } });
-    expect(store.groundSpec.value).toEqual({ type: 'wilderness', relief: 'broken', cover: 'mixed', water: 'river', settlement: 'village' });
+    fireEvent.change(screen.getByLabelText('Ground roads'), { target: { value: 'none' } });
+    expect(store.groundSpec.value).toEqual({ type: 'wilderness', relief: 'broken', cover: 'mixed', water: 'river', settlement: 'village', roads: 'none' });
+    expect(screen.getByRole('option', { name: 'Roads and a railway' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'none' } });
     expect(store.groundSpec.value).toBeNull();
     expect(screen.queryByLabelText('Ground relief')).toBeNull();
@@ -162,6 +164,45 @@ describe('the client', () => {
     expect(document.querySelectorAll('.buildings .wall').length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Buildings and fences'));
     expect(document.querySelector('.buildings')).toBeNull();
+  });
+
+  it('draws roads, lanes, the railway and its cuttings, and bridges, as a layer', () => {
+    const store = createStore(1863);
+    // the first seed whose railway is finished and runs in a cut or on an embankment somewhere
+    const spec = { ...groundOf('river-bluffs'), relief: 'broken' };
+    let seed = 1;
+    while (!generateTerrain(spec, seed).lines.some((l) => !l.unfinished && l.profile?.some((p) => p !== 'level'))) seed++;
+    store.seed.value = seed;
+    store.groundSpec.value = spec;
+    render(<App store={store} />);
+    const t = store.terrain.value!;
+    const roads = t.lines.filter((l) => l.kind === 'road');
+    expect(document.querySelectorAll('.roads .road')).toHaveLength(roads.filter((l) => !l.lane).length);
+    expect(document.querySelectorAll('.roads .road-edge')).toHaveLength(roads.filter((l) => !l.lane).length);
+    expect(document.querySelectorAll('.roads .lane')).toHaveLength(roads.filter((l) => l.lane).length);
+    expect(document.querySelectorAll('.roads .lane-edge')).toHaveLength(roads.filter((l) => l.lane).length);
+    const rail = t.lines.find((l) => l.kind === 'railway')!;
+    expect(document.querySelectorAll('.roads .railway:not(.unfinished)')).toHaveLength(1);
+    expect(document.querySelectorAll('.roads .ties')).toHaveLength(1);
+    expect(document.querySelectorAll('.roads .bed').length).toBe(lineRuns(rail).filter((r) => r.kind !== 'level').length);
+    expect(document.querySelectorAll('.roads .bed').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.roads .bridge')).toHaveLength(t.crossings.filter((c) => c.kind === 'bridge').length);
+    expect(document.querySelectorAll('.roads .bridge').length).toBeGreaterThan(0);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Roads and railways'));
+    expect(document.querySelector('.roads')).toBeNull();
+  });
+
+  it('an unfinished railway is drawn as its bed, without ties', () => {
+    const store = createStore(1863);
+    // the first seed whose railway is unfinished
+    const spec = { ...groundOf('custom'), roads: 'railway' };
+    let seed = 1;
+    while (!generateTerrain(spec, seed).lines.some((l) => l.unfinished)) seed++;
+    store.seed.value = seed;
+    store.groundSpec.value = spec;
+    render(<App store={store} />);
+    expect(document.querySelectorAll('.roads .railway.unfinished')).toHaveLength(1);
+    expect(document.querySelector('.roads .ties')).toBeNull();
   });
 
   it('a unit\'s label says the height and ground it stands on', () => {

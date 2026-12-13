@@ -32,6 +32,9 @@
   --landmark: #3e3226;
   --fence: #7a6248;
   --wall: #6e6a62;
+  --road: #d8c08e;
+  --road-edge: #6b5636;
+  --rail: #2b2620;
   --built-up: #7a6a58;
   --display: 'IM Fell English SC', Georgia, serif;
   --body: 'Source Serif 4 Variable', Georgia, serif;
@@ -210,6 +213,20 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .buildings .fence { stroke: var(--fence); stroke-width: calc(2px * var(--k, 1)); stroke-dasharray: calc(6px * var(--k, 1)) calc(3px * var(--k, 1)); }
 .buildings .wall { stroke: var(--wall); stroke-width: calc(3.5px * var(--k, 1)); }
 .terrain .fence, .terrain .wall, .terrain .building { shape-rendering: geometricPrecision; }
+/* roads: a pale way between dark edges, lanes the same but narrower (fences are the dashed lines); a railway its rails over ties, on hachured cuts
+   and embankments; an unfinished one only its bed; bridges a deck across the water */
+.roads path { fill: none; stroke-linecap: round; stroke-linejoin: round; shape-rendering: geometricPrecision; }
+.roads .road-edge { stroke: var(--road-edge); stroke-width: calc(7px * var(--k, 1)); }
+.roads .road { stroke: var(--road); stroke-width: calc(4.5px * var(--k, 1)); }
+.roads .lane-edge { stroke: var(--road-edge); stroke-width: calc(3.5px * var(--k, 1)); stroke-opacity: 0.8; }
+.roads .lane { stroke: var(--road); stroke-width: calc(1.8px * var(--k, 1)); }
+.roads .railway { stroke: var(--rail); stroke-width: calc(2px * var(--k, 1)); }
+.roads .ties { stroke: var(--rail); stroke-width: calc(7px * var(--k, 1)); stroke-linecap: butt; stroke-dasharray: calc(1.5px * var(--k, 1)) calc(7px * var(--k, 1)); }
+.roads .railway.unfinished { stroke: var(--road-edge); stroke-opacity: 0.55; stroke-width: calc(5px * var(--k, 1)); stroke-dasharray: calc(10px * var(--k, 1)) calc(5px * var(--k, 1)); }
+.roads .bed { stroke-width: calc(16px * var(--k, 1)); stroke-linecap: butt; stroke-dasharray: calc(1.5px * var(--k, 1)) calc(3.5px * var(--k, 1)); }
+.roads .bed.cut { stroke: var(--cliff); stroke-opacity: 0.7; }
+.roads .bed.embankment { stroke: var(--rough); stroke-opacity: 0.6; }
+.roads .bridge { fill: var(--road); stroke: var(--road-edge); stroke-width: calc(1.5px * var(--k, 1)); }
 .relief .cliff { fill: none; stroke: var(--cliff); stroke-width: calc(8px * var(--k, 1)); stroke-dasharray: calc(2px * var(--k, 1)) calc(5px * var(--k, 1)); }
 .woods .built-up { fill: var(--built-up); fill-opacity: 0.45; }
 /* the layers panel */

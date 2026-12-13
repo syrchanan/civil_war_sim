@@ -13,7 +13,8 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
 import {
-  type BuildingData, GROUND, type Ground, type GroundCode, type LineData, type Point2, type Terrain, type TerrainData,
+  type BuildingData, type CrossingData, GROUND, type Ground, type GroundCode, type LineData, type Point2, type Terrain,
+  type TerrainData,
 } from '../engine';
 import { cosDeg, sinDeg } from '../engine/trig';
 import {
@@ -196,6 +197,30 @@ export function buildingCorners(b: BuildingData): Point2[] {
   });
 }
 
+/**
+ * A bridge's deck as a path: a rectangle across its water at the crossing, as long as the water is wide (a river's
+ * width, a stream's few yards) and a little over.
+ */
+export function bridgePath(c: CrossingData, t: Terrain): string {
+  const water = t.lines.find((l) => l.id === c.line)!;
+  // the water's direction where it is crossed: its segment nearest the crossing
+  let best = 0;
+  let bestD = Infinity;
+  for (let k = 0; k + 1 < water.points.length; k++) {
+    const [a, b] = [water.points[k], water.points[k + 1]];
+    const d = Math.hypot((a[0] + b[0]) / 2 - c.at[0], (a[1] + b[1]) / 2 - c.at[1]);
+    if (d < bestD) [best, bestD] = [k, d];
+  }
+  const [a, b] = [water.points[best], water.points[best + 1]];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; // along the water
+  const half = (water.width ?? 8) / 2 + 6; // across it, each way
+  const deck = 5; // along it, each way
+  const corner = (across: number, along: number) =>
+    `${Math.round((c.at[0] - uy * across + ux * along) * 10) / 10} ${Math.round((c.at[1] + ux * across + uy * along) * 10) / 10}`;
+  return `M${corner(-half, -deck)}L${corner(half, -deck)}L${corner(half, deck)}L${corner(-half, deck)}Z`;
+}
+
 /** Landmarks stand out from the houses and barns: churches, mills, and named buildings (a seminary, a court house). */
 const isLandmark = (b: BuildingData) => b.kind === 'church' || b.kind === 'mill' || b.name !== undefined;
 
@@ -204,6 +229,7 @@ interface TerrainProps {
   relief: boolean;
   woods: boolean;
   water: boolean;
+  roads: boolean;
   buildings: boolean;
 }
 
@@ -212,11 +238,11 @@ class TerrainLayer extends Component<TerrainProps> {
   shouldComponentUpdate(next: TerrainProps): boolean {
     const p = this.props;
     return next.terrain !== p.terrain || next.relief !== p.relief || next.woods !== p.woods || next.water !== p.water
-      || next.buildings !== p.buildings;
+      || next.roads !== p.roads || next.buildings !== p.buildings;
   }
 
   render() {
-    const { terrain: t, relief, woods, water, buildings } = this.props;
+    const { terrain: t, relief, woods, water, roads, buildings } = this.props;
     const ground = groundPaths({ ...t.groundGrid, ground: t.cells });
     const lines = (kind: string) => t.lines.filter((l) => l.kind === kind);
     return (
@@ -235,6 +261,20 @@ class TerrainLayer extends Component<TerrainProps> {
             {ground.filter((p) => p.kind === 'lake').map((p) => <path class="lake" d={p.d} />)}
             {lines('river').map((l) => lineRuns(l).map((r) => <path class={`river ${r.kind}`} d={r.d} stroke-width={l.width} />))}
             {lines('stream').map((l) => lineRuns(l).map((r) => <path class={`stream ${r.kind}`} d={r.d} />))}
+          </g>
+        )}
+        {roads && (
+          <g class="roads">
+            {lines('railway').map((l) => lineRuns(l).filter((r) => r.kind !== 'level')
+              .map((r) => <path class={`bed ${r.kind}`} d={r.d} />))}
+            {lines('road').map((l) => <path class={l.lane ? 'lane-edge' : 'road-edge'} d={lineRuns(l)[0].d} />)}
+            {lines('road').map((l) => <path class={l.lane ? 'lane' : 'road'} d={lineRuns(l)[0].d} />)}
+            {lines('railway').map((l) => {
+              const d = lineRuns(l).map((r) => r.d).join('');
+              return l.unfinished ? <path class="railway unfinished" d={d} />
+                : [<path class="ties" d={d} />, <path class="railway" d={d} />];
+            })}
+            {t.crossings.filter((c) => c.kind === 'bridge').map((c) => <path class="bridge" d={bridgePath(c, t)} />)}
           </g>
         )}
         {buildings && (
@@ -743,7 +783,7 @@ export function MapView({ store }: { store: Store }) {
               onPointerUp={() => { pan.current = null; }} />
             {store.terrain.value !== null && (
               <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} water={layers.water}
-                buildings={layers.buildings} />
+                roads={layers.roads} buildings={layers.buildings} />
             )}
             {layers.grid && gridX.map((x) => <line class="field-grid" x1={x} x2={x} y1={0} y2={field.height} />)}
             {layers.grid && gridY.map((y) => <line class="field-grid" x1={0} x2={field.width} y1={y} y2={y} />)}
