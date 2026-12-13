@@ -4,9 +4,9 @@
  * replays never regenerate it.
  *
  * The ground is chosen by a spec: a named type (`terrain.types` in defaults.json: a ridge line, river bluffs…), which
- * places the landforms (landforms.ts), and two dials, relief (how high and how many) and cover (how much woods and
- * rough ground). A type gives its own default dials, the admin's starting point. Heights are the landforms over
- * gentle noise, with hollows filled so the ground drains; woods and rough (rocky) ground come from noise fields of
+ * places the landforms (landforms.ts), and five dials: relief (how high and how many), cover (how much woods and
+ * rough ground), water, settlement and roads. A type gives its own default dials, the admin's starting point.
+ * Heights are the landforms over gentle noise, with hollows filled so the ground drains; woods and rough (rocky) ground come from noise fields of
  * their own, weighted to follow the landforms, each at the cover's share of the field.
  */
 
@@ -16,17 +16,19 @@ import type { FieldSize } from '../engine';
 import { FIELD } from './field';
 import { bake, cliffsOf, fillHollows, layout, nameLandforms, nearest, type Relief } from './landforms';
 import { type Land, settle, type SettlementSettings } from './settlements';
+import { lay, type RoadKind, type RoadSettings } from './roads';
 import { lakeDepths, nameWater, riverCourse, streams, type WaterSettings } from './water';
 
 const cfg = defaults.terrain;
 
-/** The ground for a new battle: a named type of ground and its four dials. */
+/** The ground for a new battle: a named type of ground and its five dials. */
 export interface GroundSpec {
   type: string;
   relief: string;
   cover: string;
   water: string;
   settlement: string;
+  roads: string;
 }
 
 export const GROUND_TYPES: readonly string[] = Object.keys(cfg.types);
@@ -34,14 +36,15 @@ export const RELIEFS: readonly string[] = Object.keys(cfg.relief);
 export const COVERS: readonly string[] = Object.keys(cfg.cover);
 export const WATERS: readonly string[] = Object.keys(cfg.water);
 export const SETTLEMENTS: readonly string[] = Object.keys(cfg.settlement);
+export const ROADS: readonly string[] = Object.keys(cfg.roads);
 
 /** A type's name to show ('A ridge line'). */
 export const typeName = (type: string): string => (cfg.types as Record<string, { name: string }>)[type].name;
 
 /** A type with its own default dials. */
 export function groundOf(type: string): GroundSpec {
-  const t = (cfg.types as Record<string, { relief: string; cover: string; water: string; settlement: string }>)[type];
-  return { type, relief: t.relief, cover: t.cover, water: t.water, settlement: t.settlement };
+  const t = (cfg.types as Record<string, Omit<GroundSpec, 'type'>>)[type];
+  return { type, relief: t.relief, cover: t.cover, water: t.water, settlement: t.settlement, roads: t.roads };
 }
 
 /** What is wrong with a spec (an unknown type or dial), or null. */
@@ -51,6 +54,7 @@ export function groundProblem(spec: GroundSpec): string | null {
   if (!COVERS.includes(spec.cover)) return `Unknown cover ${spec.cover}; one of ${COVERS.join(', ')}.`;
   if (!WATERS.includes(spec.water)) return `Unknown water ${spec.water}; one of ${WATERS.join(', ')}.`;
   if (!SETTLEMENTS.includes(spec.settlement)) return `Unknown settlement ${spec.settlement}; one of ${SETTLEMENTS.join(', ')}.`;
+  if (!ROADS.includes(spec.roads)) return `Unknown roads ${spec.roads}; one of ${ROADS.join(', ')}.`;
   return null;
 }
 
@@ -198,9 +202,15 @@ export function generateTerrain(spec: GroundSpec, seed: number, field: FieldSize
       farmFactor: type.farm_factor ?? 1, broken: spec.relief === 'broken',
       byRiver: bluff === undefined ? null : nearest(river!.points, bluff.axis[1]).side,
     });
+  // roads and a railway over all of it, on dice of their own: with none, the rest is as it would have been
+  const laid = lay({ ...place, river: watercourses.find((w) => w.kind === 'river') ?? null,
+    streams: watercourses.filter((w) => w.kind === 'stream') }, settled.settlements,
+    settled.buildings, settled.fences, (cfg.roads as unknown as Record<string, RoadKind>)[spec.roads], cfg as unknown as RoadSettings,
+    // a pool of their own: a large field's farms can use every surname, and a road may share one with a farm on it
+    cfg.names, [...cfg.names.surnames], new Rng((seed ^ 0x85ebca6b) >>> 0));
   return {
     heights, ground: { ...gGrid, runs: encodeRuns(ground.join('')) },
-    lines: [...cliffs, ...watercourses, ...settled.fences], crossings: [], buildings: settled.buildings,
+    lines: [...cliffs, ...watercourses, ...laid.fences, ...laid.ways], crossings: laid.crossings, buildings: settled.buildings,
     settlements: settled.settlements, landforms, meta: { ...spec, seed, edited: false },
   };
 }

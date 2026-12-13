@@ -1200,7 +1200,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     battle.value = b;
     // the spec the ground was generated from, if it says so
     const m = (b.terrain?.meta ?? {}) as Partial<GroundSpec>;
-    const spec = { type: m.type, relief: m.relief, cover: m.cover, water: m.water, settlement: m.settlement } as GroundSpec;
+    const spec = { type: m.type, relief: m.relief, cover: m.cover, water: m.water, settlement: m.settlement, roads: m.roads ?? 'none' } as GroundSpec;
     groundSpec.value = groundProblem(spec) === null ? spec : null;
     mapRound.value = null;
     newRound();

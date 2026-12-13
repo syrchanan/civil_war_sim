@@ -4,7 +4,7 @@ import defaults from '../engine/defaults.json';
 import { decodeRuns, Terrain, type TerrainData } from '../engine';
 import { FIELD } from './field';
 import {
-  COVERS, generateTerrain, GROUND_TYPES, groundOf, groundProblem, gradientNoise, RELIEFS, typeName, WATERS,
+  COVERS, generateTerrain, GROUND_TYPES, groundOf, groundProblem, gradientNoise, RELIEFS, ROADS, typeName, WATERS,
 } from './terrainGen';
 import { lengthOf } from './water';
 
@@ -33,15 +33,18 @@ describe('types of ground and their dials', () => {
     expect(typeName('ridge-line')).toBe('A ridge line');
     expect(WATERS).toEqual(['dry', 'streams', 'river']);
     expect(groundOf('river-bluffs')).toMatchObject({ water: 'river', settlement: 'town' });
-    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'streams', settlement: 'farms' });
+    expect(groundOf('wilderness')).toEqual({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'streams', settlement: 'farms', roads: 'lanes' });
+    expect(ROADS).toEqual(['none', 'lanes', 'roads', 'railway']);
+    expect(groundOf('river-bluffs').roads).toBe('railway');
   });
 
   it.each([
-    [{ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms' }, 'Unknown type of ground swamp'],
-    [{ type: 'custom', relief: 'alpine', cover: 'open', water: 'dry', settlement: 'farms' }, 'Unknown relief alpine'],
-    [{ type: 'custom', relief: 'flat', cover: 'jungle', water: 'dry', settlement: 'farms' }, 'Unknown cover jungle'],
-    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'ocean', settlement: 'farms' }, 'Unknown water ocean'],
-    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'city' }, 'Unknown settlement city'],
+    [{ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms', roads: 'none' }, 'Unknown type of ground swamp'],
+    [{ type: 'custom', relief: 'alpine', cover: 'open', water: 'dry', settlement: 'farms', roads: 'none' }, 'Unknown relief alpine'],
+    [{ type: 'custom', relief: 'flat', cover: 'jungle', water: 'dry', settlement: 'farms', roads: 'none' }, 'Unknown cover jungle'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'ocean', settlement: 'farms', roads: 'none' }, 'Unknown water ocean'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'city', roads: 'none' }, 'Unknown settlement city'],
+    [{ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms', roads: 'canal' }, 'Unknown roads canal'],
   ])('refuses %j', (spec, message) => {
     expect(groundProblem(spec)).toContain(message);
     expect(() => generateTerrain(spec, 1)).toThrow(message);
@@ -59,7 +62,7 @@ describe('generated terrain', () => {
     expect(Math.min(...data.heights.values)).toBe(0);
     expect(data.meta).toEqual({ ...RIDGE, seed: 1863, edited: false });
     expect(data.landforms.map((l) => l.kind)).toEqual(['ridge', 'hill', 'swale']);
-    expect(data.crossings).toEqual([]);
+    expect(data.crossings.every((c) => c.by === 'generator')).toBe(true); // where its roads meet water (E5)
     expect(new Terrain(data).toDict()).toEqual(data);
     expect(data.heights.values.every((h) => Math.round(h * 10) / 10 === h)).toBe(true);       // a tenth of a yard
   });
@@ -109,7 +112,7 @@ describe('generated terrain', () => {
     for (const cover of COVERS) {
       const want = cfg.cover[cover as keyof typeof cfg.cover];
       for (const relief of ['rolling', 'broken']) {
-        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover, water: 'streams', settlement: 'none' }, 11));
+        const cells = cellsOf(generateTerrain({ type: 'custom', relief, cover, water: 'streams', settlement: 'none', roads: 'none' }, 11));
         const share = (code: string) => [...cells].filter((g) => g === code).length / cells.length;
         const bonus = cfg.relief[relief as keyof typeof cfg.relief].rough_bonus;
         expect(share('f')).toBeCloseTo(want.forest_share, 2);
@@ -119,7 +122,7 @@ describe('generated terrain', () => {
   });
 
   it('woods follow the landforms: more on the heights than in the low ground', () => {
-    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed', water: 'dry', settlement: 'farms' }, 4);
+    const data = generateTerrain({ type: 'custom', relief: 'hilly', cover: 'mixed', water: 'dry', settlement: 'farms', roads: 'none' }, 4);
     const t = new Terrain(data);
     const cells = cellsOf(data);
     const top = Math.max(...data.heights.values);
@@ -137,7 +140,7 @@ describe('generated terrain', () => {
     const share = covers.wooded.forest_share;
     covers.wooded.forest_share = 1;
     try {
-      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'dry', settlement: 'farms' }, 2, { width: 500, height: 500 })))
+      expect(cellsOf(generateTerrain({ type: 'wilderness', relief: 'rolling', cover: 'wooded', water: 'dry', settlement: 'farms', roads: 'none' }, 2, { width: 500, height: 500 })))
         .toBe('f'.repeat(625));
     } finally {
       covers.wooded.forest_share = share;
@@ -150,7 +153,7 @@ describe('generated terrain', () => {
     flat.noise = 0;
     flat.count = { ridges: 0, hills: 0, valleys: 0, swells: 0 };
     try {
-      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed', water: 'dry', settlement: 'farms' }, 1, { width: 500, height: 500 });
+      const data = generateTerrain({ type: 'custom', relief: 'flat', cover: 'mixed', water: 'dry', settlement: 'farms', roads: 'none' }, 1, { width: 500, height: 500 });
       expect(data.landforms).toEqual([]);
       expect(data.heights.values.every((h) => h === 0)).toBe(true);
       expect(cellsOf(data)).toContain('f');
@@ -219,9 +222,9 @@ describe('generated terrain', () => {
     const river = bluffs.lines.find((l) => l.kind === 'river')!;
     const t = new Terrain(bluffs);
     expect(t.linesNear(town.at, 300).includes(t.lines.find((l) => l.id === river.id)!)).toBe(true);
-    // every surname used once across landforms, water and settlements
-    const named = [...bluffs.landforms, ...bluffs.lines, ...bluffs.settlements].filter((x) => x.name !== undefined)
-      .map((x) => x.name!.split(/[ ']|(?:town|ville|burg)$/)[0]);
+    // every surname used once across landforms, water and settlements (roads and railways have a pool of their own)
+    const named = [...bluffs.landforms, ...bluffs.lines.filter((l) => l.kind !== 'road' && l.kind !== 'railway'),
+      ...bluffs.settlements].filter((x) => x.name !== undefined).map((x) => x.name!.split(/[ ']|(?:town|ville|burg)$/)[0]);
     expect(new Set(named).size).toBe(named.length);
   });
 
@@ -229,5 +232,53 @@ describe('generated terrain', () => {
     const farms = (type: string) => generateTerrain(groundOf(type), 3).settlements.filter((s) => s.kind === 'farm').length;
     expect(farms('wilderness')).toBeLessThan(farms('rolling-farmland'));
   });
-});
 
+  it('roads: none, lanes, roads or a railway, as the dial says; none leaves the rest of the ground as it was', () => {
+    const at = (roads: string, type = 'ridge-line', seed = 2) => generateTerrain({ ...groundOf(type), roads }, seed);
+    const ways = (t: TerrainData) => t.lines.filter((l) => l.kind === 'road' || l.kind === 'railway');
+    const none = at('none');
+    expect([ways(none), none.crossings]).toEqual([[], []]);
+    expect(none.meta).toMatchObject({ roads: 'none' });
+    const roads = at('roads');
+    // the roads take their own dice: everything but the fences (gated where roads cross) and the roads is the same
+    const rest = (t: TerrainData) => ({ ...t, lines: t.lines.filter((l) => !['road', 'railway', 'fence', 'wall'].includes(l.kind)), crossings: [], meta: {} });
+    expect(rest(roads)).toEqual(rest(none));
+    // lanes: a village's streets and farm lanes; no named road, no railway
+    expect(ways(at('lanes')).every((l) => l.kind === 'road' && l.name === undefined)).toBe(true);
+    expect(ways(at('lanes')).some((l) => l.lane)).toBe(true);
+    expect(ways(roads).some((l) => !l.lane && l.name !== undefined)).toBe(true);
+    expect(ways(roads).some((l) => l.kind === 'railway')).toBe(false);
+    expect(ways(at('railway')).filter((l) => l.kind === 'railway')).toHaveLength(1);
+  });
+
+  it.each(GROUND_TYPES)('%s: roads and railways keep out of lakes, bridge or ford the water they cross, and gate the fences', (type) => {
+    for (const seed of [1, 2]) {
+      const data = generateTerrain({ ...groundOf(type), roads: 'railway' }, seed);
+      const t = new Terrain(data);
+      for (const way of t.lines.filter((l) => l.kind === 'road' || l.kind === 'railway')) {
+        for (const p of way.points) expect(t.groundAt(p[0], p[1]), `${way.id} at ${p}`).not.toBe('lake');
+        for (let k = 0; k + 1 < way.points.length; k++) {
+          for (const c of t.linesCrossing(way.points[k], way.points[k + 1])) {
+            expect(['fence', 'wall'].includes(c.line.kind), `${way.id} crosses ${c.line.id}`).toBe(false);
+            if (c.line.kind === 'river' || c.line.kind === 'stream') {
+              expect(t.crossingNear(c.line.id, c.at, 1), `${way.id} over ${c.line.id}`).not.toBeNull();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('even on a large field, every road has a name of its own', () => {
+    const data = generateTerrain({ ...groundOf('two-ridges'), roads: 'railway' }, 7, { width: 8000, height: 4800 });
+    const names = data.lines.filter((l) => (l.kind === 'road' && !l.lane) || l.kind === 'railway').map((l) => l.name);
+    expect(names.some((n) => n === undefined || n.startsWith('The '))).toBe(false);
+  });
+
+  it('a railway on hilly ground runs in cuts and on embankments', () => {
+    const profiles = [1, 2, 3, 4].flatMap((seed) => generateTerrain({ ...groundOf('two-ridges'), relief: 'broken', roads: 'railway' }, seed)
+      .lines.filter((l) => l.kind === 'railway').flatMap((l) => l.profile!));
+    expect(profiles).toContain('cut');
+    expect(profiles).toContain('embankment');
+  });
+});

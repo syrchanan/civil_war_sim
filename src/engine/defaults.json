@@ -429,28 +429,32 @@
         "relief": "hilly",
         "cover": "mixed",
         "water": "streams",
-        "settlement": "village"
+        "settlement": "village",
+        "roads": "roads"
       },
       "two-ridges": {
         "name": "Two ridges and a valley",
         "relief": "hilly",
         "cover": "mixed",
         "water": "streams",
-        "settlement": "farms"
+        "settlement": "farms",
+        "roads": "roads"
       },
       "river-bluffs": {
         "name": "River bluffs",
         "relief": "hilly",
         "cover": "open",
         "water": "river",
-        "settlement": "town"
+        "settlement": "town",
+        "roads": "railway"
       },
       "rolling-farmland": {
         "name": "Rolling farmland",
         "relief": "rolling",
         "cover": "open",
         "water": "streams",
-        "settlement": "village"
+        "settlement": "village",
+        "roads": "railway"
       },
       "wilderness": {
         "name": "The wilderness",
@@ -458,6 +462,7 @@
         "cover": "wooded",
         "water": "streams",
         "settlement": "farms",
+        "roads": "lanes",
         "farm_factor": 0.4
       },
       "custom": {
@@ -465,7 +470,8 @@
         "relief": "rolling",
         "cover": "mixed",
         "water": "streams",
-        "settlement": "farms"
+        "settlement": "farms",
+        "roads": "roads"
       }
     },
     "relief": {
@@ -605,6 +611,40 @@
       "town": {
         "farms": true,
         "centre": "town"
+      }
+    },
+    "roads": {
+      "none": {
+        "lanes": false,
+        "through": [
+          0,
+          0
+        ],
+        "railway": false
+      },
+      "lanes": {
+        "lanes": true,
+        "through": [
+          0,
+          0
+        ],
+        "railway": false
+      },
+      "roads": {
+        "lanes": true,
+        "through": [
+          1,
+          2
+        ],
+        "railway": false
+      },
+      "railway": {
+        "lanes": true,
+        "through": [
+          1,
+          2
+        ],
+        "railway": true
       }
     },
     "noise_scale": 400,
@@ -805,6 +845,14 @@
           "{s}ville",
           "{s}burg",
           "{s} Court House"
+        ],
+        "road": [
+          "{s} Road",
+          "{s} Pike",
+          "{s} Turnpike"
+        ],
+        "railway": [
+          "{s} Railroad"
         ]
       }
     },
@@ -861,6 +909,26 @@
       4
     ],
     "second_centre_km2": 20,
-    "site_max_slope": 0.08
+    "site_max_slope": 0.08,
+    "road_cell": 40,
+    "road_ground_cost": {
+      "o": 1,
+      "f": 1.6,
+      "r": 2.2,
+      "b": 0.7
+    },
+    "road_grade_cost": 400,
+    "bridge_cost": 600,
+    "ford_cost": 80,
+    "road_simplify": 12,
+    "road_area": 2400000,
+    "railway_segment": 50,
+    "railway_max_grade": 0.01,
+    "railway_profile_min": 2,
+    "railway_smooth": 2,
+    "railway_tries": 24,
+    "railway_bridge_cost": 400,
+    "railway_unfinished": 0.25,
+    "fence_gap": 8
   }
 }

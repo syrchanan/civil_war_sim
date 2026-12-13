@@ -11,7 +11,10 @@ import { save } from './FileBar';
 import { blockSize, FIELD_PRESETS, suggestField } from './field';
 import { clockText } from './format';
 import type { Store } from './store';
-import { COVERS, GROUND_TYPES, groundOf, RELIEFS, SETTLEMENTS, typeName, WATERS } from './terrainGen';
+import { COVERS, GROUND_TYPES, groundOf, RELIEFS, ROADS, SETTLEMENTS, typeName, WATERS } from './terrainGen';
+
+/** The roads dial's settings as the admin reads them. */
+const ROAD_NAMES: Record<string, string> = { none: 'None', lanes: 'Farm lanes', roads: 'Roads', railway: 'Roads and a railway' };
 
 const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 
@@ -99,6 +102,12 @@ function TheGround({ store }: { store: Store }) {
               {SETTLEMENTS.map((s) => <option value={s}>{cap(s)}</option>)}
             </select>
           </label>
+          <label>Roads
+            <select aria-label="Ground roads" value={spec.roads}
+              onChange={(e) => { store.groundSpec.value = { ...spec, roads: e.currentTarget.value }; }}>
+              {ROADS.map((r) => <option value={r}>{ROAD_NAMES[r]}</option>)}
+            </select>
+          </label>
         </div>
       )}
       <div class="pair">
@@ -108,7 +117,7 @@ function TheGround({ store }: { store: Store }) {
         </label>
         <button onClick={() => store.newSeed()}>New seed</button>
       </div>
-      <p class="note">A type of ground sets its relief, cover, water and settlement to start from. The seed draws the ground and the battle's dice.</p>
+      <p class="note">A type of ground sets its relief, cover, water, settlement and roads to start from. The seed draws the ground and the battle's dice.</p>
     </section>
   );
 }

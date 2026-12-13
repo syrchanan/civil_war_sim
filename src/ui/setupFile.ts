@@ -78,12 +78,13 @@ export function readSetup(data: Record<string, unknown>): Setup {
   let spec: GroundSpec | null = null;
   if (ground !== null) {
     const g = (ground ?? {}) as Record<string, unknown>;
-    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover, g.water, g.settlement].every(isText)) {
-      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement}.');
+    // roads came later (E5): a setup without them had none, and opens with none, its ground as it was
+    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover, g.water, g.settlement, g.roads ?? 'none'].every(isText)) {
+      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
     }
     const read = {
       type: g.type as string, relief: g.relief as string, cover: g.cover as string, water: g.water as string,
-      settlement: g.settlement as string,
+      settlement: g.settlement as string, roads: (g.roads ?? 'none') as string,
     };
     const problem = groundProblem(read);
     if (problem !== null) throw new Error(problem);
