@@ -111,11 +111,13 @@ const railway: LineData = {
   id: 'rail', kind: 'railway', points: [[0, 180], [100, 180], [200, 190]], profile: ['cut', 'level'], unfinished: true,
   name: 'the unfinished railroad',
 };
+const lane: LineData = { id: 'lane', kind: 'road', points: [[0, 300], [100, 300]], lane: true };
 
 describe('lines', () => {
   const t = new Terrain(flat({ lines: [fence, stream, river, railway] }));
 
   it('are kept and saved as given', () => {
+    expect(new Terrain(flat({ lines: [lane] })).toDict().lines).toEqual([lane]);
     expect(t.lines).toEqual([fence, stream, river, railway]);
     expect(t.toDict().lines).toEqual([fence, stream, river, railway]);
   });
@@ -161,6 +163,8 @@ describe('lines', () => {
     [{ ...river, width: undefined }, 'a river, and only a river, has a width'],
     [{ ...fence, unfinished: true }, 'only a railway can be unfinished'],
     [{ ...railway, unfinished: 'yes' }, 'only a railway can be unfinished'],
+    [{ ...fence, lane: true }, 'only a road can be a lane'],
+    [{ ...lane, lane: 1 }, 'only a road can be a lane'],
   ])('refuses the line %j', (line, message) => {
     expect(() => new Terrain(flat({ lines: [line as LineData] }))).toThrow(message);
   });

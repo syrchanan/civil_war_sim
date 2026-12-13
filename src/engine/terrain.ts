@@ -63,6 +63,7 @@ export interface LineData {
   width?: number; // rivers (required), yards
   profile?: (typeof PROFILES)[number][]; // railways: one per segment
   unfinished?: boolean; // railways: a bed with no rails
+  lane?: boolean; // roads: a farm lane or track, narrower and unmetalled
 }
 
 export interface CrossingData {
@@ -222,6 +223,9 @@ function checkLine(l: unknown, n: number): LineData {
   }
   if (l.unfinished !== undefined && !(l.kind === 'railway' && typeof l.unfinished === 'boolean')) {
     throw new ValueError(`${where}: only a railway can be unfinished (true or false).`);
+  }
+  if (l.lane !== undefined && !(l.kind === 'road' && typeof l.lane === 'boolean')) {
+    throw new ValueError(`${where}: only a road can be a lane (true or false).`);
   }
   return l as unknown as LineData;
 }
