@@ -307,8 +307,8 @@ see [Phase E](#phase-e--the-map).
 | E2 | Landforms: placed and named ridges, hills and valleys over noise; heights that drain; realistic heights; presets as dials and named types; zones placed by the admin; cliffs as lines | ✓ (2026-11-15) |
 | E3 | Water: streams, rivers and lakes, crossings | ✓ (2026-11-15) |
 | E4 | Fences, walls and buildings | ✓ (2026-11-15) |
-| E5 | Roads and railways (cuts and embankments) | ► next |
-| E6 | The map in the client: layers, legend, map hover tooltip, presets | ○ |
+| E5 | Roads and railways (cuts and embankments) | ✓ (2026-12-13) |
+| E6 | The map in the client: layers, legend, map hover tooltip, presets | ► next |
 | E7 | The map editor: an admin tab to adjust the generated map or draw one from scratch | ○ |
 
 ### Phase F — The ground in the engine (after E)
@@ -1537,13 +1537,49 @@ with the user the same day.
 - Generation: 25–70 ms on the default field, 0.28 s on the large one. Combat unchanged (fixtures re-recorded, no
   change).
 
-### E5. Roads and railways ►
+### E5. Roads and railways ✓
 - **Roads**: edge to edge and between farms and the village, crossing rivers at bridges and fords, around lakes
   (the old plan). Flavour and landmarks; maybe a faster approach along one (F3).
 - **Railways** (user, 2026-11-15): straighter than roads, at a gentle grade, so they run in cuts through rises and
   on embankments across hollows (the profile from E1). In F: cuts and embankments are cover and an obstacle.
 - **Decide:** how many of each per preset; whether a railway can be unfinished (a bed with no rails, Second
   Manassas), which changes nothing in F but its name.
+
+**Decided and built (2026-12-13):**
+- **A fifth dial, roads** (user: maps with no roads at all, as in dense forest or unused land, decided when the
+  ground is generated and editable like the rest): none, lanes (farm lanes only), roads (through roads and lanes),
+  or railway (roads and a railway). Type defaults: the wilderness lanes; river bluffs and rolling farmland a railway;
+  the rest roads. With none there are no road lines at all (a village keeps its `streets`, undrawn). A setup file
+  from before the dial opens with none, so its ground is exactly as it was; so does a state file's `meta`.
+- **Dice and names of their own** (`roads.ts`): roads take their own random stream after everything else, so the
+  other features are the same whatever the dial; and their own surname pool (a large field's ~130 farms use up the
+  shared one; a road may share a surname with a farm on it, as real ones did). Named "{s} Road", "{s} Pike",
+  "{s} Turnpike"; railways "{s} Railroad"; lanes and plain streets unnamed.
+- **Routing**: least cost over a 40 yd grid (`road_cell`), 8 ways. A step costs its length × the ground (`o` 1,
+  forest 1.6, rough 2.2, built-up 0.7) × (1 + 400 × grade²), so a 5% grade doubles it; closed to lakes (any lake in
+  the cell or at its edge), cliffs and buildings; + 600 to cross deep water (a bridge), + 80 for shallow (a ford).
+  **Lanes never bridge**: they ford or go round. Paths are simplified (12 yd, never cutting a lake or cliff
+  corner), rounded off, and kept to a tenth of a yard.
+- **Through roads**: 1–2 on the default field, × √(area ÷ default area) on larger ones (4–8 on the large field).
+  With a village or town, the first ones run along its streets and on out to the edges the way each street runs;
+  others cross the field through a point near its middle and join the roads already laid (each end into them).
+  Streets no through road took are plain roads; a second village's streets join the rest by a named road.
+- **Lanes**: from each farmhouse to the nearest road or lane already laid, or to the field's edge if that is
+  cheaper; a farm already on a road needs none (`lane: true`, a new optional field: narrower and unmetalled).
+- **The railway**: the best of 24 tries (`railway_tries`), each a gentle curve edge to edge through a point near the
+  village or town (railroads ran to towns) or anywhere on the field, scored by earthwork (|bed − ground| summed),
+  deep water crossed, and never through a lake, a cliff or a building. Its bed is the ground lightly smoothed and
+  held to 1% (`railway_max_grade`) by a clamping pass each way (both orders averaged); each 50 yd segment a cut
+  where the ground stands 2 yd or more above the bed, an embankment 2 yd below, else level. A quarter are
+  unfinished (`railway_unfinished` 0.25): a graded bed with no rails, as at Second Manassas.
+- **Crossings**: wherever a road or railway meets a stream or river, a bridge over deep water, a ford through
+  shallow (a railway bridges both), `by: 'generator'`. **Fences** a road or railway crosses get an 8 yd gate each
+  side (`fence_gap`), and are numbered again.
+- **The map**: a Roads and railways layer (between water and buildings): roads pale between dark edges, lanes the
+  same narrower (fences stay the dashed lines), the railway its rails over ties on hachured cuts and embankments,
+  an unfinished one only its bed, a deck across the water at each bridge. The setup panel has the Roads dial.
+- Generation: 25–70 ms on the default field, 0.3–0.5 s on the large one (roads add 30–150 ms). Combat unchanged
+  (fixtures re-recorded, no change).
 
 ### E6. The map in the client ○
 - A layer per feature on the map (water, fences and walls, buildings, roads, railways) as each lands, in style A;

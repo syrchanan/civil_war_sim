@@ -16,6 +16,11 @@ Design decisions and status live in `docs/ROADMAP.md`.
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **Roads and railways** (Phase E, E5): a fifth ground dial (none, farm lanes, roads, roads and a railway). Through
+  roads follow the easiest ground from edge to edge, along a village's or town's streets; lanes join each farm to
+  the nearest road; a railway holds a gentle grade, so it runs in cuts and on embankments, and is sometimes
+  unfinished. Bridges and fords where they meet water; gates where they cross fences. A Roads and railways layer
+  draws them. Setups from before the dial open with no roads, their ground as it was.
 - **Farms, fences, villages and towns** (Phase E, E4): a fourth ground dial (none, farms, village, town). Farmsteads
   on open ground near water with fenced fields around them, stone walls on rocky or broken ground; a village along
   two crossing streets; a town of built-up ground with a church, a seminary and a mill or court house (on river
