@@ -49,6 +49,9 @@ Design decisions and status live in `docs/ROADMAP.md`.
   typecheck and the tests with coverage, for CI and the pre-push hook alike; the Node version is in `.nvmrc`.
 
 ### Added
+- **A map legend and a ground tooltip** (Phase E, E6): the legend lists each kind of feature the map has, with a
+  sample; hovering the field with a mouse shows the spot's height and slope, its ground and landform, and the
+  water, roads, buildings and settlement there.
 - `npm run fixtures:record`: re-records the golden battles when a result changes on purpose.
 - Range (positions pass P1): fire falls off with distance from each weapon's and ammo's close range to its maximum
   range (`range` in `src/engine/defaults.json`); a charge's approach takes as long as the distance needs. The

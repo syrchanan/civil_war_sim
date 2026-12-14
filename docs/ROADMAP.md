@@ -308,7 +308,7 @@ see [Phase E](#phase-e--the-map).
 | E3 | Water: streams, rivers and lakes, crossings | ✓ (2026-11-15) |
 | E4 | Fences, walls and buildings | ✓ (2026-11-15) |
 | E5 | Roads and railways (cuts and embankments) | ✓ (2026-12-13) |
-| E6 | The map in the client: layers, legend, map hover tooltip, presets | ► next |
+| E6 | The map in the client: layers, legend, map hover tooltip, presets | Layers, legend, tooltip ✓ (2026-12-13); names on the map and contours ○ |
 | E7 | The map editor: an admin tab to adjust the generated map or draw one from scratch | ○ |
 
 ### Phase F — The ground in the engine (after E)
@@ -1581,13 +1581,25 @@ with the user the same day.
 - Generation: 25–70 ms on the default field, 0.3–0.5 s on the large one (roads add 30–150 ms). Combat unchanged
   (fixtures re-recorded, no change).
 
-### E6. The map in the client ○
+### E6. The map in the client (in part)
 - A layer per feature on the map (water, fences and walls, buildings, roads, railways) as each lands, in style A;
   a legend.
 - **Map hover tooltip** (from Phase C, user 2026-11-13): the ground, height, slope and features under the cursor.
   Cover and other effects are added to it in F5.
 - **Presets** (flat, hills, forest, badlands, mountains): each one's share of water, fences, buildings, roads and
   railways.
+
+**Built (2026-12-13), the light pass agreed before the Phase E PR and a test game:**
+- **Layers**: one per feature, built with each stage (E3–E5). **Presets** became the named types and five dials (E2–E5).
+- **A legend** (`spot.ts` `legendItems`, beside Map layers): an entry for each kind of feature this map has, in a
+  layer that is shown, in a fixed order; each sample drawn with the map's own classes, so it can't drift from it.
+- **The hover tooltip** (`describeSpot`): mouse only (a finger or a drag shows nothing), on a signal of its own so
+  moving the mouse redraws only the tooltip. It says the place, height and slope; the ground and the named landform
+  the spot is well up on or down in (its shape at half its rise or more); a building there; a bridge or ford within
+  20 yd; each line within 15 yd (a river from its bank) as it is there (a stream's depth, a railway in a cut);
+  and the farm (100 yd) or village (150), town (400) or city (800) it is in or by. Shown to players too: the ground
+  is part of the battle.
+- **Left for later**: landform, water and road names drawn on the map; contours and hill shading.
 
 ### E7. The map editor ○
 - **A tab for admins** (user, 2026-11-15): start from the generator (pick a preset, re-roll the seed), adjust what
