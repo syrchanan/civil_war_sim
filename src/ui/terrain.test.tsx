@@ -6,11 +6,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { buildingCorners, groundPaths, lineRuns, reliefRuns } from './MapView';
 import { createStore } from './store';
+import { describeSpot, legendItems } from './spot';
 import { generateTerrain, groundOf, threshold } from './terrainGen';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
+
+/** The field's own drawing (the legend's samples use the same classes). */
+const onMap = () => document.querySelector('.field-wrap > svg')!;
 describe('store: terrain', () => {
   it('an open field by default; a type of ground generates it from the seed, shown before the battle', () => {
     const s = createStore(1863);
@@ -120,20 +124,20 @@ describe('the client', () => {
     expect(store.groundSpec.value).toBeNull();
     expect(screen.queryByLabelText('Ground relief')).toBeNull();
     fireEvent.change(screen.getByLabelText('Ground'), { target: { value: 'wilderness' } });
-    expect(document.querySelectorAll('.relief rect').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.woods .forest').length).toBe(1);
-    expect(document.querySelectorAll('.woods .rough').length).toBe(1);
+    expect(onMap().querySelectorAll('.relief rect').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.woods .forest').length).toBe(1);
+    expect(onMap().querySelectorAll('.woods .rough').length).toBe(1);
     const layers = screen.getByRole('group', { name: 'Map layers' });
     fireEvent.click(within(layers).getByLabelText('Relief'));
-    expect(document.querySelector('.relief')).toBeNull();
+    expect(onMap().querySelector('.relief')).toBeNull();
     fireEvent.click(within(layers).getByLabelText('Woods, rough ground and towns'));
-    expect(document.querySelector('.woods')).toBeNull();
+    expect(onMap().querySelector('.woods')).toBeNull();
     act(() => { store.setLayer('relief', true); });
     // scoped: a role query over the whole page walks every relief cell, too slow under coverage
     const setup = document.querySelector('.setup-panel') as HTMLElement;
     fireEvent.click(within(setup).getByRole('button', { name: 'Start battle' }));
     expect(screen.queryByLabelText('Ground')).toBeNull();               // fixed once the battle starts
-    expect(document.querySelectorAll('.relief rect').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.relief rect').length).toBeGreaterThan(0);
   });
 
   it('draws the water as a layer: lakes, a river at its width with its fords, streams; cliffs with the relief', () => {
@@ -141,16 +145,16 @@ describe('the client', () => {
     store.groundSpec.value = groundOf('river-bluffs');
     render(<App store={store} />);
     const river = store.terrain.value!.lines.find((l) => l.kind === 'river')!;
-    const drawn = document.querySelector('.water .river.deep')!;
+    const drawn = onMap().querySelector('.water .river.deep')!;
     expect(drawn.getAttribute('stroke-width')).toBe(String(river.width));
-    expect(document.querySelectorAll('.water .river.shallow').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.water .stream').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.relief .cliff')).toHaveLength(1);
+    expect(onMap().querySelectorAll('.water .river.shallow').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.water .stream').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.relief .cliff')).toHaveLength(1);
     const layers = screen.getByRole('group', { name: 'Map layers' });
     fireEvent.click(within(layers).getByLabelText('Water'));
-    expect(document.querySelector('.water')).toBeNull();
+    expect(onMap().querySelector('.water')).toBeNull();
     act(() => { store.groundSpec.value = { ...groundOf('custom'), water: 'streams' }; store.setLayer('water', true); });
-    expect(document.querySelectorAll('.water .lake').length).toBe(1);
+    expect(onMap().querySelectorAll('.water .lake').length).toBe(1);
   });
 
   it('draws buildings turned to their facing, landmarks apart, fences and walls, as a layer', () => {
@@ -158,12 +162,12 @@ describe('the client', () => {
     store.groundSpec.value = { ...groundOf('river-bluffs'), relief: 'broken' };
     render(<App store={store} />);
     const t = store.terrain.value!;
-    expect(document.querySelectorAll('.buildings .building')).toHaveLength(t.buildings.length);
-    expect(document.querySelectorAll('.buildings .landmark').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.buildings .fence').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.buildings .wall').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.buildings .building')).toHaveLength(t.buildings.length);
+    expect(onMap().querySelectorAll('.buildings .landmark').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.buildings .fence').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.buildings .wall').length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Buildings and fences'));
-    expect(document.querySelector('.buildings')).toBeNull();
+    expect(onMap().querySelector('.buildings')).toBeNull();
   });
 
   it('draws roads, lanes, the railway and its cuttings, and bridges, as a layer', () => {
@@ -177,19 +181,19 @@ describe('the client', () => {
     render(<App store={store} />);
     const t = store.terrain.value!;
     const roads = t.lines.filter((l) => l.kind === 'road');
-    expect(document.querySelectorAll('.roads .road')).toHaveLength(roads.filter((l) => !l.lane).length);
-    expect(document.querySelectorAll('.roads .road-edge')).toHaveLength(roads.filter((l) => !l.lane).length);
-    expect(document.querySelectorAll('.roads .lane')).toHaveLength(roads.filter((l) => l.lane).length);
-    expect(document.querySelectorAll('.roads .lane-edge')).toHaveLength(roads.filter((l) => l.lane).length);
+    expect(onMap().querySelectorAll('.roads .road')).toHaveLength(roads.filter((l) => !l.lane).length);
+    expect(onMap().querySelectorAll('.roads .road-edge')).toHaveLength(roads.filter((l) => !l.lane).length);
+    expect(onMap().querySelectorAll('.roads .lane')).toHaveLength(roads.filter((l) => l.lane).length);
+    expect(onMap().querySelectorAll('.roads .lane-edge')).toHaveLength(roads.filter((l) => l.lane).length);
     const rail = t.lines.find((l) => l.kind === 'railway')!;
-    expect(document.querySelectorAll('.roads .railway:not(.unfinished)')).toHaveLength(1);
-    expect(document.querySelectorAll('.roads .ties')).toHaveLength(1);
-    expect(document.querySelectorAll('.roads .bed').length).toBe(lineRuns(rail).filter((r) => r.kind !== 'level').length);
-    expect(document.querySelectorAll('.roads .bed').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.roads .bridge')).toHaveLength(t.crossings.filter((c) => c.kind === 'bridge').length);
-    expect(document.querySelectorAll('.roads .bridge').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.roads .railway:not(.unfinished)')).toHaveLength(1);
+    expect(onMap().querySelectorAll('.roads .ties')).toHaveLength(1);
+    expect(onMap().querySelectorAll('.roads .bed').length).toBe(lineRuns(rail).filter((r) => r.kind !== 'level').length);
+    expect(onMap().querySelectorAll('.roads .bed').length).toBeGreaterThan(0);
+    expect(onMap().querySelectorAll('.roads .bridge')).toHaveLength(t.crossings.filter((c) => c.kind === 'bridge').length);
+    expect(onMap().querySelectorAll('.roads .bridge').length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Roads and railways'));
-    expect(document.querySelector('.roads')).toBeNull();
+    expect(onMap().querySelector('.roads')).toBeNull();
   });
 
   it('an unfinished railway is drawn as its bed, without ties', () => {
@@ -201,8 +205,53 @@ describe('the client', () => {
     store.seed.value = seed;
     store.groundSpec.value = spec;
     render(<App store={store} />);
-    expect(document.querySelectorAll('.roads .railway.unfinished')).toHaveLength(1);
-    expect(document.querySelector('.roads .ties')).toBeNull();
+    expect(onMap().querySelectorAll('.roads .railway.unfinished')).toHaveLength(1);
+    expect(onMap().querySelector('.roads .ties')).toBeNull();
+  });
+
+  it('a legend of what this map has, following the layers; none on an open field', () => {
+    const store = createStore(1863);
+    store.groundSpec.value = { ...groundOf('ridge-line'), roads: 'railway' };
+    render(<App store={store} />);
+    const entries = () => within(screen.getByRole('list', { name: 'Legend' })).queryAllByRole('listitem').map((li) => li.textContent);
+    expect(entries()).toEqual(legendItems(store.terrain.value!, store.layers.value).map((i) => i.label));
+    expect(entries()).toContain('Road');
+    expect(document.querySelectorAll('.legend-swatch')).toHaveLength(entries().length);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Map layers' })).getByLabelText('Roads and railways'));
+    expect(entries()).not.toContain('Road');
+    act(() => { store.groundSpec.value = null; });
+    expect(screen.queryByRole('list', { name: 'Legend' })).toBeNull();
+  });
+
+  it('a tooltip over the ground for a mouse, not a finger or a drag; gone when the mouse leaves', () => {
+    const store = createStore(1863);
+    store.groundSpec.value = groundOf('river-bluffs');
+    render(<App store={store} />);
+    const svg = screen.getByRole('img', { name: /^Battlefield/ });
+    const tip = () => document.querySelector('.map-spot');
+    // before layout a pixel is a yard, from the field's corner
+    fireEvent.pointerMove(svg, { clientX: 400, clientY: 300, pointerType: 'mouse' });
+    expect(tip()!.textContent).toContain(describeSpot(store.terrain.value!, [400, 300])[1]);
+    expect(tip()!.querySelector('.spot-place')!.textContent).toBe(describeSpot(store.terrain.value!, [400, 300])[0]);
+    fireEvent.pointerLeave(svg);
+    expect(tip()).toBeNull();
+    fireEvent.pointerMove(svg, { clientX: 400, clientY: 300, pointerType: 'touch' });
+    expect(tip()).toBeNull();
+    fireEvent.pointerMove(svg, { clientX: 400, clientY: 300, pointerType: 'mouse', buttons: 1 });
+    expect(tip()).toBeNull();
+    fireEvent.pointerMove(svg, { clientX: -5, clientY: 300, pointerType: 'mouse' });
+    expect(tip()).toBeNull();
+    fireEvent.pointerMove(svg, { clientX: 400, clientY: 99999, pointerType: 'mouse' });
+    expect(tip()).toBeNull();
+    // near the map's right edge it opens to the cursor's left
+    const wrap = svg.parentElement!;
+    wrap.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerMove(svg, { clientX: 900, clientY: 300, pointerType: 'mouse' });
+    expect((tip() as HTMLElement).style.right).not.toBe('');
+    fireEvent.pointerMove(svg, { clientX: 100, clientY: 300, pointerType: 'mouse' });
+    expect((tip() as HTMLElement).style.left).toBe('116px');
+    act(() => { store.groundSpec.value = null; });
+    expect(tip()).toBeNull();
   });
 
   it('a unit\'s label says the height and ground it stands on', () => {

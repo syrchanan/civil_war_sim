@@ -9,7 +9,8 @@
  */
 
 import { Component, type JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { type Signal, signal } from '@preact/signals';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
 import {
@@ -22,6 +23,7 @@ import {
 } from './field';
 import { groupKey, groupName, groupOf, type GroupRef, type MapGroups, type MapViewBox } from './store';
 import { LAYERS, natoSymbol } from './mapLayers';
+import { describeSpot, isLandmark, legendItems } from './spot';
 import type { MapUnit, Store, TargetChoice } from './store';
 
 /** Engine mode -> action word, capitalised (`names.actions` in defaults.json: fire, charge). */
@@ -221,8 +223,6 @@ export function bridgePath(c: CrossingData, t: Terrain): string {
   return `M${corner(-half, -deck)}L${corner(half, -deck)}L${corner(half, deck)}L${corner(-half, deck)}Z`;
 }
 
-/** Landmarks stand out from the houses and barns: churches, mills, and named buildings (a seminary, a court house). */
-const isLandmark = (b: BuildingData) => b.kind === 'church' || b.kind === 'mill' || b.name !== undefined;
 
 interface TerrainProps {
   terrain: Terrain;
@@ -434,6 +434,73 @@ function LayersPanel({ store }: { store: Store }) {
         ))}
       </div>
     </details>
+  );
+}
+
+/** A legend entry's sample, drawn with the map's own classes so it always looks as the map does. */
+function Swatch({ item }: { item: string }) {
+  const line = 'M3 8H33';
+  const sample: Record<string, JSX.Element> = {
+    relief: <g class="relief"><rect class="band-5" x="2" y="2" width="32" height="12" /></g>,
+    cliff: <g class="relief"><path class="cliff" d={line} /></g>,
+    forest: <g class="woods"><rect class="forest" x="2" y="2" width="32" height="12" /></g>,
+    rough: <g class="woods"><rect class="rough" x="2" y="2" width="32" height="12" /></g>,
+    'built-up': <g class="woods"><rect class="built-up" x="2" y="2" width="32" height="12" /></g>,
+    lake: <g class="water"><rect class="lake" x="2" y="2" width="32" height="12" /></g>,
+    river: <g class="water"><path class="river deep" d={line} stroke-width="8" /></g>,
+    'river-ford': <g class="water"><path class="river shallow" d={line} stroke-width="8" /></g>,
+    stream: <g class="water"><path class="stream deep" d={line} /></g>,
+    'stream-shallow': <g class="water"><path class="stream shallow" d={line} /></g>,
+    road: <g class="roads"><path class="road-edge" d={line} /><path class="road" d={line} /></g>,
+    lane: <g class="roads"><path class="lane-edge" d={line} /><path class="lane" d={line} /></g>,
+    railway: <g class="roads"><path class="ties" d={line} /><path class="railway" d={line} /></g>,
+    'railway-unfinished': <g class="roads"><path class="railway unfinished" d={line} /></g>,
+    cut: <g class="roads"><path class="bed cut" d={line} /><path class="railway" d={line} /></g>,
+    embankment: <g class="roads"><path class="bed embankment" d={line} /><path class="railway" d={line} /></g>,
+    bridge: <g class="roads"><path class="bridge" d="M13 2H23V14H13Z" /></g>,
+    building: <g class="buildings"><rect class="building" x="12" y="4" width="12" height="8" /></g>,
+    landmark: <g class="buildings"><rect class="building landmark" x="12" y="4" width="12" height="8" /></g>,
+    fence: <g class="buildings"><path class="fence" d={line} /></g>,
+    wall: <g class="buildings"><path class="wall" d={line} /></g>,
+  };
+  return <svg class="terrain legend-swatch" viewBox="0 0 36 16" width="36" height="16" aria-hidden="true">{sample[item]}</svg>;
+}
+
+/** The legend: an entry for each kind of feature on this map, in a layer that is shown. */
+function MapLegend({ store }: { store: Store }) {
+  const t = store.terrain.value;
+  const items = t === null ? [] : legendItems(t, store.layers.value);
+  if (items.length === 0) return null;
+  return (
+    <details class="map-legend">
+      <summary>Legend</summary>
+      <ul aria-label="Legend">
+        {items.map((i) => <li><Swatch item={i.key} />{i.label}</li>)}
+      </ul>
+    </details>
+  );
+}
+
+/** Where the mouse is over the field (yards), and where on the map's box (pixels), for the tooltip. */
+interface Spot {
+  at: Point2;
+  left: number;
+  top: number;
+  flip: boolean; // near the map's right edge: the tooltip goes to the cursor's left
+}
+
+/** What is under the mouse: the ground, its height and slope, and the features there. Mouse only: no touch. */
+function SpotTip({ store, spot }: { store: Store; spot: Signal<Spot | null> }) {
+  const s = spot.value;
+  const t = store.terrain.value;
+  if (s === null || t === null) return null;
+  const [first, ...rest] = describeSpot(t, s.at);
+  return (
+    <div class="map-spot" aria-hidden="true"
+      style={s.flip ? { right: `calc(100% - ${s.left - 16}px)`, top: `${s.top + 16}px` } : { left: `${s.left + 16}px`, top: `${s.top + 16}px` }}>
+      <div class="spot-place">{first}</div>
+      {rest.map((line) => <div>{line}</div>)}
+    </div>
   );
 }
 
@@ -692,11 +759,14 @@ export function MapView({ store }: { store: Store }) {
     ? declutter([...units].sort((a, b) => Number(b.uid === focused) - Number(a.uid === focused))
       .map((u) => unitLabelBox(u, layers.symbols, k)))
     : new Set<string>();
+  // the tooltip's spot: a signal of its own, so moving the mouse redraws only the tooltip, not the map
+  const spot = useMemo(() => signal<Spot | null>(null), []);
   const arcs = (layers.allArcs ? units.filter((u) => !u.wiped).map((u) => u.uid)
     : focused !== null && byId[focused] !== undefined ? [focused] : []).filter((uid) => byId[uid].lastSeen === null);
   return (
     <div class="map">
       <LayersPanel store={store} />
+      <MapLegend store={store} />
       {store.replayRounds.value.length > 0 && (
         <label class="map-replay">
           Show on the map{' '}
@@ -750,6 +820,17 @@ export function MapView({ store }: { store: Store }) {
               }
               pinch.current = { distance };
             }}
+            onPointerMove={(e) => {
+              // a mouse over the field with no button down; a finger or a drag hides it
+              const wrap = e.currentTarget.parentElement!.getBoundingClientRect();
+              const at = toYards(e.currentTarget, e.clientX, e.clientY, view);
+              const off = at.x < 0 || at.y < 0 || at.x > field.width || at.y > field.height;
+              spot.value = e.pointerType === 'touch' || e.buttons !== 0 || off ? null : {
+                at: [at.x, at.y], left: e.clientX - wrap.left, top: e.clientY - wrap.top,
+                flip: wrap.width > 0 && e.clientX - wrap.left > wrap.width - 300,
+              };
+            }}
+            onPointerLeave={() => { spot.value = null; }}
             onPointerUpCapture={(e) => lift(e.pointerId)}
             onPointerCancelCapture={(e) => lift(e.pointerId)}
             onWheel={(e) => {
@@ -811,6 +892,7 @@ export function MapView({ store }: { store: Store }) {
             ))}
           </svg>
           {choice !== null && <TargetMenu store={store} choice={choice} at={byId[choice.to]} />}
+          <SpotTip store={store} spot={spot} />
         </div>
       </div>
       <p class="note map-hint">

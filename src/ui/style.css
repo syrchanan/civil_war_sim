@@ -235,6 +235,16 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .map-layers fieldset { border: 1px solid var(--border); border-radius: 2px; padding: 0.25rem 0.75rem 0.5rem; margin: 0; }
 .map-layers legend { color: var(--muted); font-size: 0.85em; padding: 0 0.25rem; }
 .map-layers label { display: block; }
+.map-legend { margin-bottom: 0.5rem; }
+.map-legend ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.map-legend li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9em; }
+.map-legend .legend-swatch { flex: none; overflow: visible; width: 36px; height: 16px; }
+.map-legend li { white-space: nowrap; }
+/* the hover tooltip: what is under the mouse */
+.map-spot { position: absolute; z-index: 3; pointer-events: none; max-width: 280px; padding: 0.35rem 0.6rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 2px; font-size: 0.85em;
+  line-height: 1.35; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); }
+.map-spot .spot-place { color: var(--muted); font-variant-numeric: tabular-nums; }
 .map-unit.wiped { opacity: 0.4; }
 /* an enemy unit out of sight, drawn where it was last seen */
 .map-unit.lost .block rect { fill-opacity: 0.2; stroke-dasharray: 4 4; stroke: var(--muted); }
