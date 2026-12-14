@@ -166,12 +166,17 @@ const BACK: Record<Ground, Place[]> = {
   rough: [grass, { grid: ROCK, x: 8, y: GROUND_TOP - 2 }, { grid: ROCK, x: 27, y: GROUND_TOP - 1 },
     { grid: PEBBLES, x: 18, y: GROUND_TOP + 1 }, { grid: PEBBLES, x: 38, y: GROUND_TOP + 2 }],
   forest: [grass, { grid: TREE, x: 8, y: 0 }, { grid: TREE, x: 24, y: 0 }, { grid: TREE, x: 38, y: 0 }],
+  // no water or town scenes yet: open ground
+  lake: [grass],
+  'built-up': [grass],
 };
 
 const FRONT: Record<Ground, Place[]> = {
   open: [],
   rough: [{ grid: ROCK, x: 43, y: GROUND_TOP - 1 }, { grid: PEBBLES, x: 2, y: GROUND_TOP + 2 }],
   forest: [{ grid: LEAVES, x: 0, y: 0 }, { grid: TRUNK, x: 0, y: 0 }, { grid: TRUNK, x: WIDTH - 3, y: 0 }],
+  lake: [],
+  'built-up': [],
 };
 
 const FIGURES: Record<Figure, (pose: Pose) => Place[][]> = { inf: infantry, cav: cavalry, art: artillery };

@@ -17,7 +17,9 @@ const invert = (names: Record<string, string | number>) => Object.fromEntries(Ob
   .map(([word, code]) => [String(code), word]));
 const ACTIONS: Record<string, string> = { ...invert(defaults.names.actions), rally: 'rally' };
 const AMMO = invert(defaults.names.ammo);
-const GROUNDS: Record<string, string> = { open: 'open ground', forest: 'woods', rough: 'rough ground' };
+const GROUNDS: Record<string, string> = {
+  open: 'open ground', forest: 'woods', rough: 'rough ground', lake: 'a lake', 'built-up': 'built-up ground',
+};
 
 export const STATS_LABEL = 'Exp / Mor / Wpn / Melee';
 

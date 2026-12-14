@@ -2,14 +2,15 @@
 // planned; and the player file during deployment.
 import { describe, expect, it } from 'vitest';
 
-import reference from './fixtures/battle_state_v2.json';
-import referenceV3 from './fixtures/battle_state_v3.json';
+import reference from './fixtures/battle_state.json';
 import { Battle, type UnitSpec } from './battle';
 import { RuntimeError, ValueError } from './errors';
 import { inside, validateOrg, validatePlan } from './plan';
 import { playerFile } from './playerFile';
 import { Rng } from './rng';
 import { battleFromDict, type StateData } from './state';
+import { Terrain } from './terrain';
+import { gridTerrain } from './testing';
 import { InfantryRegiment } from './units';
 
 const ZONES = { 0: { x: 0, y: 700, w: 2000, h: 500 }, 1: { x: 0, y: 0, w: 2000, h: 500 } };
@@ -103,6 +104,26 @@ describe('the game flow', () => {
     b.resolveRound(60, {});
   });
 
+  it('nor may a unit stand in a lake or a deep river; a ford, or no terrain, is fine', () => {
+    // 2,000 x 1,200 in 20 yd cells: the Union zone's left half a lake below y 1000; a river along y 300, a ford from x 1500
+    const cells = Array.from({ length: 6000 }, (_, i) => (i % 100 < 50 && Math.floor(i / 100) >= 50 ? 'l' : 'o')).join('');
+    const terrain = new Terrain({
+      ...gridTerrain(20, 100, 60, Array(6000).fill(0), cells),
+      lines: [{ id: 'r', kind: 'river', points: [[0, 300], [1500, 300], [2000, 300]], depth: ['deep', 'shallow'], width: 40 }],
+    });
+    const b = battle();
+    (b as { terrain: Terrain | null }).terrain = terrain;
+    place(b, 'u1', 400, 1100);
+    place(b, 'u2', 1500, 900);
+    place(b, 'c1', 800, 310);
+    expect(b.waterAt('u1')).toBe('lake');
+    expect(b.deploymentProblems()).toEqual(['1st Minnesota stands in a lake.', '8th Alabama stands in a river.']);
+    place(b, 'u1', 1200, 1100);
+    place(b, 'c1', 1800, 300); // the ford
+    expect(b.deploymentProblems()).toEqual([]);
+    expect(battle().waterAt('u1')).toBeNull(); // no terrain, not placed
+  });
+
   it('a unit wiped out need not be placed; a side with no zone may stand anywhere', () => {
     const b = battle({ phase: 'deployment', zones: { 1: ZONES[1] } });
     b.units.get('u2')!.regiment.updateSize(0);
@@ -126,24 +147,18 @@ describe('the game flow', () => {
 });
 
 describe('the state file', () => {
-  it('version 3 saves org and the plan, and loads them back', () => {
+  it('saves org and the plan, and loads them back', () => {
     const data = battle().toDict();
-    expect(data.version).toBe(3);
+    expect(data.version).toBe(4);
     expect(data.units[0].org).toEqual({ corps: 'II', division: 'Gibbon', brigade: 'Harrow' });
     expect(data.plan).toEqual({ rounds_planned: 2, start_clock: '13:00', phase: 'deployment', zones: ZONES });
     expect(battleFromDict(JSON.parse(JSON.stringify(data))).toDict()).toEqual(data);
   });
 
-  it('version 2 still loads: no org, an open plan', () => {
-    const b = battleFromDict(reference as unknown as StateData);
-    expect(b.plan).toEqual({ rounds_planned: null, start_clock: null, phase: 'battle', zones: {} });
-    expect([...b.units.values()].every((u) => Object.keys(u.org).length === 0)).toBe(true);
-    expect(() => battleFromDict({ ...(reference as unknown as StateData), version: 4 })).toThrow('expected 2 or 3');
-  });
-
-  it('the version 3 reference file loads and saves unchanged', () => {
-    const data = referenceV3 as unknown as StateData;
+  it('the reference file loads and saves unchanged; other versions are refused', () => {
+    const data = reference as unknown as StateData;
     expect(battleFromDict(data).toDict()).toEqual(data);
+    expect(() => battleFromDict({ ...data, version: 3 })).toThrow('expected 4');
   });
 });
 

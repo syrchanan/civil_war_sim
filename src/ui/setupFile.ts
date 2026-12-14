@@ -5,7 +5,9 @@
  */
 
 import { DEFAULT_FIELD, type FieldSize, validatePlan, validateOrg } from '../engine';
+import type { ZoneRect } from './field';
 import type { UnitDraft, UnitType } from './store';
+import { type GroundSpec, groundProblem } from './terrainGen';
 
 export const SETUP_FORMAT = 'imperial-generals-setup';
 export const SETUP_VERSION = 1;
@@ -24,12 +26,12 @@ export interface Setup {
   name: string;
   sides: [string, string];
   seed: number;
-  ground: string; // 'none' (an open field) or a terrain preset
+  ground: GroundSpec | null; // null: an open field
   round_length: number; // minutes
   rounds_planned: number | null;
   start_clock: string | null;
-  zone_depth: [number, number]; // yards from each side's own edge
-  field: FieldSize; // left out of older setups: the default field
+  zones: [ZoneRect, ZoneRect]; // each side's deployment zone, yards
+  field: FieldSize;
   units: UnitDraft[];
   review: [Review, Review];
 }
@@ -54,7 +56,6 @@ function readUnit(u: Record<string, unknown>, n: number): UnitDraft {
 }
 
 function readReview(r: unknown): Review {
-  if (r === undefined) return { ...NEW_REVIEW };
   const v = (r ?? {}) as Record<string, unknown>;
   if (!(v.file === null || isText(v.file)) || !Array.isArray(v.lineProblems) || !v.lineProblems.every(isText)
     || typeof v.approved !== 'boolean' || typeof v.sentBack !== 'boolean' || !isText(v.note)) {
@@ -69,27 +70,45 @@ export function readSetup(data: Record<string, unknown>): Setup {
     throw new Error(`Unsupported setup file version ${String(data.version)} (expected ${SETUP_VERSION}).`);
   }
   const { name, sides, seed, ground, round_length: length, rounds_planned: rounds, start_clock: clock,
-    zone_depth: depth, units } = data;
+    zones, units } = data;
   if (!isText(name) || !Array.isArray(sides) || sides.length !== 2 || !sides.every(isText)) {
     throw new Error('The setup needs a name and two side names.');
   }
-  if (!isNumber(seed) || !isText(ground) || !isNumber(length)) {
-    throw new Error('The setup needs a seed, a ground and a round length.');
+  if (!isNumber(seed) || !isNumber(length)) throw new Error('The setup needs a seed and a round length.');
+  let spec: GroundSpec | null = null;
+  if (ground !== null) {
+    const g = (ground ?? {}) as Record<string, unknown>;
+    // roads came later (E5): a setup without them had none, and opens with none, its ground as it was
+    if (typeof ground !== 'object' || ![g.type, g.relief, g.cover, g.water, g.settlement, g.roads ?? 'none'].every(isText)) {
+      throw new Error('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
+    }
+    const read = {
+      type: g.type as string, relief: g.relief as string, cover: g.cover as string, water: g.water as string,
+      settlement: g.settlement as string, roads: (g.roads ?? 'none') as string,
+    };
+    const problem = groundProblem(read);
+    if (problem !== null) throw new Error(problem);
+    spec = read;
   }
   if (!(rounds === null || isNumber(rounds)) || !(clock === null || isText(clock))) {
     throw new Error('Rounds planned and the start clock must be a number and a time, or empty.');
   }
-  if (!Array.isArray(depth) || depth.length !== 2 || !depth.every(isNumber)) {
-    throw new Error('The setup needs a zone depth for each side.');
+  const isZone = (z: unknown) => typeof z === 'object' && z !== null
+    && ['x', 'y', 'w', 'h'].every((k) => isNumber((z as Record<string, unknown>)[k]));
+  if (!Array.isArray(zones) || zones.length !== 2 || !zones.every(isZone)) {
+    throw new Error('The setup needs a deployment zone {x, y, w, h} for each side.');
   }
   if (!Array.isArray(units)) throw new Error('The setup needs a list of units.');
-  // the plan's own check: {width, height}, each 500 to 20000 yards
-  const field = data.field === undefined ? DEFAULT_FIELD : validatePlan({ field: data.field }).field ?? DEFAULT_FIELD;
-  const review = (data.review ?? []) as unknown[];
-  if (!Array.isArray(review)) throw new Error('The setup\'s review must be a list, one per side.');
+  if (data.field === undefined || data.field === null) throw new Error('The setup needs a field.');
+  // the plan's own check: {width, height}, each 500 to 20000 yards; it leaves out the default field
+  const field = validatePlan({ field: data.field }).field ?? DEFAULT_FIELD;
+  const review = data.review;
+  if (!Array.isArray(review) || review.length !== 2) throw new Error('The setup\'s review must be a list, one per side.');
+  const zone = (z: ZoneRect): ZoneRect => ({ x: z.x, y: z.y, w: z.w, h: z.h });
   return {
-    name, sides: [sides[0], sides[1]], seed, ground, round_length: length, rounds_planned: rounds, start_clock: clock,
-    zone_depth: [depth[0], depth[1]], field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),
+    zones: [zone(zones[0] as ZoneRect), zone(zones[1] as ZoneRect)],
+    name, sides: [sides[0], sides[1]], seed, ground: spec, round_length: length, rounds_planned: rounds, start_clock: clock,
+    field: { ...field }, units: units.map((u, n) => readUnit(u as Record<string, unknown>, n)),
     review: [readReview(review[0]), readReview(review[1])],
   };
 }

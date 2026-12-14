@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { createStore, type Store } from './store';
 import { closeRanks } from './testing';
@@ -15,7 +16,7 @@ afterEach(cleanup);
 const RIDGE = (() => {
   const heights: number[] = [];
   for (let r = 0; r < 60; r++) for (let c = 0; c < 100; c++) heights.push(r === 30 ? 40 : 0);
-  return { cell: 20, columns: 100, rows: 60, heights, ground: 'o'.repeat(6000), meta: {} };
+  return gridTerrain(20, 100, 60, heights, 'o'.repeat(6000));
 })();
 const ALONG: Record<string, number> = {
   us_1mn: 800, us_15ma: 1000, us_bat: 1200, cs_8al: 800, cs_10al: 1000, cs_11al: 1200, cs_bat: 1400,

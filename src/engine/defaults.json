@@ -274,7 +274,10 @@
       "sample_step": 10.0,
       "edge_clear": 30.0,
       "elevation_scale": 100.0,
-      "elevation_max": 0.15
+      "elevation_max": 0.15,
+      "elevation_types": [
+        "art"
+      ]
     }
   },
   "morale_scale": {
@@ -419,73 +422,513 @@
   },
   "terrain": {
     "cell": 20,
-    "yards_per_unit": 6.67,
-    "feet_per_yard": 3,
-    "presets": {
-      "flat": {
-        "forest_share": 0.1
+    "heights_across": 100,
+    "types": {
+      "ridge-line": {
+        "name": "A ridge line",
+        "relief": "hilly",
+        "cover": "mixed",
+        "water": "streams",
+        "settlement": "village",
+        "roads": "roads"
       },
-      "hills": {
-        "forest_share": 0.15
+      "two-ridges": {
+        "name": "Two ridges and a valley",
+        "relief": "hilly",
+        "cover": "mixed",
+        "water": "streams",
+        "settlement": "farms",
+        "roads": "roads"
       },
-      "forest": {
-        "forest_share": 0.4
+      "river-bluffs": {
+        "name": "River bluffs",
+        "relief": "hilly",
+        "cover": "open",
+        "water": "river",
+        "settlement": "town",
+        "roads": "railway"
       },
-      "badlands": {
-        "forest_share": 0.03
+      "rolling-farmland": {
+        "name": "Rolling farmland",
+        "relief": "rolling",
+        "cover": "open",
+        "water": "streams",
+        "settlement": "village",
+        "roads": "railway"
       },
-      "mountains": {
-        "forest_share": 0.2
+      "wilderness": {
+        "name": "The wilderness",
+        "relief": "rolling",
+        "cover": "wooded",
+        "water": "streams",
+        "settlement": "farms",
+        "roads": "lanes",
+        "farm_factor": 0.4
+      },
+      "custom": {
+        "name": "Custom",
+        "relief": "rolling",
+        "cover": "mixed",
+        "water": "streams",
+        "settlement": "farms",
+        "roads": "roads"
       }
     },
-    "forest_scale": 260,
-    "rough_slope": 0.12,
-    "elevation": {
+    "relief": {
       "flat": {
-        "octaves": 2,
-        "persistence": 0.3,
-        "lacunarity": 2.0,
-        "scale": 150.0,
-        "base_elevation": 50.0,
-        "elevation_range": 20.0,
-        "exponent": 1.0
+        "noise": 1,
+        "ridge": [
+          2,
+          4
+        ],
+        "swell": [
+          1,
+          2
+        ],
+        "spread": [
+          150,
+          300
+        ],
+        "count": {
+          "ridges": 0,
+          "hills": 1,
+          "valleys": 1,
+          "swells": 4
+        },
+        "rough_bonus": 0
       },
-      "hills": {
-        "octaves": 4,
-        "persistence": 0.45,
-        "lacunarity": 2.0,
-        "scale": 70.0,
-        "base_elevation": 50.0,
-        "elevation_range": 60.0,
-        "exponent": 1.2
+      "rolling": {
+        "noise": 2,
+        "ridge": [
+          5,
+          10
+        ],
+        "swell": [
+          2,
+          4
+        ],
+        "spread": [
+          150,
+          350
+        ],
+        "count": {
+          "ridges": 1,
+          "hills": 2,
+          "valleys": 1,
+          "swells": 4
+        },
+        "rough_bonus": 0
       },
-      "forest": {
-        "octaves": 3,
-        "persistence": 0.45,
-        "lacunarity": 2.0,
-        "scale": 75.0,
-        "base_elevation": 50.0,
-        "elevation_range": 40.0,
-        "exponent": 1.0
+      "hilly": {
+        "noise": 3,
+        "ridge": [
+          10,
+          20
+        ],
+        "swell": [
+          3,
+          6
+        ],
+        "spread": [
+          120,
+          300
+        ],
+        "count": {
+          "ridges": 2,
+          "hills": 3,
+          "valleys": 2,
+          "swells": 3
+        },
+        "rough_bonus": 0.02
       },
-      "badlands": {
-        "octaves": 5,
-        "persistence": 0.7,
-        "lacunarity": 3.0,
-        "scale": 35.0,
-        "base_elevation": 50.0,
-        "elevation_range": 100.0,
-        "exponent": 2.2
-      },
-      "mountains": {
-        "octaves": 6,
-        "persistence": 0.6,
-        "lacunarity": 2.5,
-        "scale": 40.0,
-        "base_elevation": 50.0,
-        "elevation_range": 150.0,
-        "exponent": 1.8
+      "broken": {
+        "noise": 5,
+        "ridge": [
+          15,
+          30
+        ],
+        "swell": [
+          4,
+          8
+        ],
+        "spread": [
+          80,
+          200
+        ],
+        "count": {
+          "ridges": 2,
+          "hills": 5,
+          "valleys": 3,
+          "swells": 3
+        },
+        "rough_bonus": 0.08
       }
-    }
+    },
+    "cover": {
+      "open": {
+        "forest_share": 0.05,
+        "rough_share": 0.02
+      },
+      "mixed": {
+        "forest_share": 0.15,
+        "rough_share": 0.05
+      },
+      "wooded": {
+        "forest_share": 0.4,
+        "rough_share": 0.05
+      }
+    },
+    "water": {
+      "dry": {
+        "lakes": false,
+        "streams": false,
+        "river": false
+      },
+      "streams": {
+        "lakes": true,
+        "streams": true,
+        "river": false
+      },
+      "river": {
+        "lakes": true,
+        "streams": true,
+        "river": true
+      }
+    },
+    "settlement": {
+      "none": {
+        "farms": false,
+        "centre": null
+      },
+      "farms": {
+        "farms": true,
+        "centre": null
+      },
+      "village": {
+        "farms": true,
+        "centre": "village"
+      },
+      "town": {
+        "farms": true,
+        "centre": "town"
+      }
+    },
+    "roads": {
+      "none": {
+        "lanes": false,
+        "through": [
+          0,
+          0
+        ],
+        "railway": false
+      },
+      "lanes": {
+        "lanes": true,
+        "through": [
+          0,
+          0
+        ],
+        "railway": false
+      },
+      "roads": {
+        "lanes": true,
+        "through": [
+          1,
+          2
+        ],
+        "railway": false
+      },
+      "railway": {
+        "lanes": true,
+        "through": [
+          1,
+          2
+        ],
+        "railway": true
+      }
+    },
+    "noise_scale": 400,
+    "forest_scale": 260,
+    "rough_scale": 120,
+    "follow": {
+      "wood_height": 0.3,
+      "wood_slope": 0.3,
+      "rock_height": 0.2,
+      "rock_slope": 0.5,
+      "slope_ref": 0.2
+    },
+    "basin_min_cells": 12,
+    "basin_min_depth": 1.5,
+    "cliff_slope": 0.4,
+    "name_min_rise": 6,
+    "names": {
+      "surnames": [
+        "Hall",
+        "Weikert",
+        "Rose",
+        "Spangler",
+        "Trostle",
+        "Sherfy",
+        "Codori",
+        "Bliss",
+        "Rummel",
+        "Hummelbaugh",
+        "McPherson",
+        "Herbst",
+        "Wentz",
+        "Bushman",
+        "Slyder",
+        "Snyder",
+        "Benner",
+        "Brinkerhoff",
+        "Crawford",
+        "Henry",
+        "Chinn",
+        "Dogan",
+        "Mumma",
+        "Roulette",
+        "Piper",
+        "Poffenberger",
+        "Sherrick",
+        "Otto",
+        "Lacy",
+        "Chancellor",
+        "Hazel",
+        "Catharine",
+        "Tapp",
+        "Ellwood",
+        "Hawkins",
+        "Burnside",
+        "Pry",
+        "Newcomer",
+        "Nicodemus",
+        "Miller",
+        "Adams",
+        "Baker",
+        "Barlow",
+        "Beck",
+        "Bell",
+        "Biggs",
+        "Bowen",
+        "Boyd",
+        "Brady",
+        "Burke",
+        "Butler",
+        "Byrd",
+        "Carter",
+        "Clark",
+        "Cobb",
+        "Cole",
+        "Cooper",
+        "Cox",
+        "Craig",
+        "Davis",
+        "Dean",
+        "Dixon",
+        "Dunn",
+        "Eaton",
+        "Ellis",
+        "Evans",
+        "Fisher",
+        "Ford",
+        "Foster",
+        "Gardner",
+        "Gibbs",
+        "Gordon",
+        "Graham",
+        "Gray",
+        "Hale",
+        "Hamilton",
+        "Harper",
+        "Harris",
+        "Hart",
+        "Hayes",
+        "Hobbs",
+        "Holt",
+        "Hooper",
+        "Howard",
+        "Hughes",
+        "Hunt",
+        "Irwin",
+        "Keller",
+        "Kemp",
+        "Knox",
+        "Lane",
+        "Lewis",
+        "Lowe",
+        "Lynch",
+        "Mason",
+        "McCoy",
+        "Mead",
+        "Moore",
+        "Morgan",
+        "Morris",
+        "Myers",
+        "Nash",
+        "Nelson",
+        "Noble",
+        "Owen",
+        "Page",
+        "Parker",
+        "Payne",
+        "Perry",
+        "Pierce",
+        "Porter",
+        "Potter",
+        "Powell",
+        "Price",
+        "Reed",
+        "Rhodes",
+        "Rice",
+        "Ross",
+        "Rowe",
+        "Russell",
+        "Shaw",
+        "Sharp",
+        "Sims",
+        "Slater",
+        "Sutton",
+        "Tate",
+        "Taylor",
+        "Todd",
+        "Tucker",
+        "Turner",
+        "Wade",
+        "Walker",
+        "Ward",
+        "Warren",
+        "Watts",
+        "Webb",
+        "Wells",
+        "Wheeler",
+        "Wilcox",
+        "Wright",
+        "Yates"
+      ],
+      "forms": {
+        "ridge": [
+          "{s} Ridge",
+          "{s}'s Ridge"
+        ],
+        "hill": [
+          "{s}'s Hill",
+          "{s} Knob",
+          "{s} Hill"
+        ],
+        "plateau": [
+          "{s} Heights",
+          "{s}'s Plateau"
+        ],
+        "valley": [
+          "{s} Hollow",
+          "{s}'s Valley"
+        ],
+        "river": [
+          "{s} River",
+          "{s} Creek"
+        ],
+        "stream": [
+          "{s} Run",
+          "{s} Branch",
+          "{s} Creek"
+        ],
+        "farm": [
+          "{s} Farm"
+        ],
+        "village": [
+          "{s}town",
+          "{s}ville",
+          "{s}burg"
+        ],
+        "town": [
+          "{s}town",
+          "{s}ville",
+          "{s}burg",
+          "{s} Court House"
+        ],
+        "road": [
+          "{s} Road",
+          "{s} Pike",
+          "{s} Turnpike"
+        ],
+        "railway": [
+          "{s} Railroad"
+        ]
+      }
+    },
+    "lake_min_depth": 0.3,
+    "river_width": [
+      20,
+      50
+    ],
+    "river_fords": [
+      1,
+      3
+    ],
+    "river_offset": [
+      60,
+      150
+    ],
+    "river_segment": 100,
+    "stream_min_area": 120000,
+    "stream_deep_share": 0.2,
+    "stream_segment": 40,
+    "stream_min_length": 300,
+    "stream_max": 6,
+    "stream_name_min_length": 600,
+    "farms_per_km2": [
+      3,
+      5
+    ],
+    "farm_spacing": 300,
+    "farm_buildings": [
+      2,
+      5
+    ],
+    "farmyard": [
+      60,
+      100
+    ],
+    "field_size": [
+      150,
+      300
+    ],
+    "field_fenced": 0.8,
+    "wall_share": 0.15,
+    "village_buildings": [
+      20,
+      40
+    ],
+    "village_size": 300,
+    "town_size": [
+      500,
+      800
+    ],
+    "town_landmarks": [
+      2,
+      4
+    ],
+    "second_centre_km2": 20,
+    "site_max_slope": 0.08,
+    "road_cell": 40,
+    "road_ground_cost": {
+      "o": 1,
+      "f": 1.6,
+      "r": 2.2,
+      "b": 0.7
+    },
+    "road_grade_cost": 400,
+    "bridge_cost": 600,
+    "ford_cost": 80,
+    "road_simplify": 12,
+    "road_area": 2400000,
+    "railway_segment": 50,
+    "railway_max_grade": 0.01,
+    "railway_profile_min": 2,
+    "railway_smooth": 2,
+    "railway_tries": 24,
+    "railway_bridge_cost": 400,
+    "railway_unfinished": 0.25,
+    "fence_gap": 8
   }
 }

@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { playerFile, sightings, Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { createStore, type Store } from './store';
 import { unitInfoOf } from './UnitInfo';
@@ -16,7 +17,7 @@ afterEach(cleanup);
 const RIDGE = (() => {
   const heights: number[] = [];
   for (let r = 0; r < 60; r++) for (let c = 0; c < 100; c++) heights.push(r === 30 ? 40 : 0);
-  return { cell: 20, columns: 100, rows: 60, heights, ground: 'o'.repeat(6000), meta: {} };
+  return gridTerrain(20, 100, 60, heights, 'o'.repeat(6000));
 })();
 
 const ALONG: Record<string, number> = {
@@ -258,13 +259,6 @@ describe('on the page, from a player file', () => {
     const enemy = within(screen.getByRole('table', { name: 'Order of battle' })).getAllByRole('row')
       .find((r) => r.textContent!.startsWith('Confederate'))!;
     expect(enemy.textContent).toMatch(/^Confederate2/); // the 10th Alabama and Ross's Battery
-  });
-
-  it('a version 1 player file (before this fog) still opens', () => {
-    const admin = overTheRidge();
-    const data = JSON.parse(admin.playerFileDownload(0).text);
-    data.version = 1;
-    expect(createStore(1, 'player').open(JSON.stringify(data))).toBeNull();
   });
 });
 

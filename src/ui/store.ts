@@ -19,11 +19,11 @@ import { type Dispatch, dispatch } from './dispatch';
 import {
   blockSize, clampToField, DEFAULT_ZONE_DEPTH, defaultFacing, defaultLayout, defaultZoneDepth, type Formation, formation,
   type Place, type Point, shiftInto, turned,
-  zoneBand, type ZoneRect,
+  zoneBand, zoneProblem, type ZoneRect, zonesOverlap,
 } from './field';
 import { type LayerKey, type Layers, loadLayers, saveLayers } from './mapLayers';
 import { NEW_REVIEW, readSetup, type Review, SETUP_FORMAT, SETUP_VERSION, type Setup } from './setupFile';
-import { generateTerrain, TERRAIN_PRESETS } from './terrainGen';
+import { generateTerrain, type GroundSpec, groundProblem } from './terrainGen';
 import { clockText } from './format';
 
 export type UnitType = 'inf' | 'cav' | 'art';
@@ -234,12 +234,13 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   // player: the side and real battle tag of the player file being planned on (null: a full battle file)
   const playerFileInfo = signal<{ side: 0 | 1; tag: string } | null>(null);
   const guesses = signal<Record<string, { size: number; stats: string }>>({}); // player: guesses about enemy units
-  const terrainPreset = signal<string>('none'); // the ground for a new battle: 'none' (an open field) or a preset
+  const groundSpec = signal<GroundSpec | null>(null); // the ground for a new battle: null (an open field) or a spec
   // the admin's plan for the day, set up before the battle
   const battleName = signal('');
   const startClock = signal<string | null>('13:00');
   const roundsPlanned = signal<number | null>(4);
-  const zoneDepth = signal<[number, number]>([DEFAULT_ZONE_DEPTH, DEFAULT_ZONE_DEPTH]);
+  // where each side deploys, placed by the admin in setup: bands along each side's own edge to start with
+  const zoneRects = signal<[ZoneRect, ZoneRect]>([zoneBand(0, DEFAULT_ZONE_DEPTH), zoneBand(1, DEFAULT_ZONE_DEPTH)]);
   const fieldSize = signal<FieldSize>(DEFAULT_FIELD); // the field for a new battle
   /** The field: the battle's own, else the one chosen in setup. */
   const field = computed<FieldSize>(() => {
@@ -281,7 +282,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   /** Admin: a new battle's field; the zones take their default depth on it. */
   function setField(size: FieldSize): void {
     fieldSize.value = size;
-    zoneDepth.value = [defaultZoneDepth(size), defaultZoneDepth(size)];
+    zoneRects.value = [zoneBand(0, defaultZoneDepth(size), size), zoneBand(1, defaultZoneDepth(size), size)];
     positions.value = {};
     mapView.value = null;
   }
@@ -295,17 +296,18 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
 
   /** A change to a side's army: whatever was approved or sent back must be looked at again. */
   const changed = (side: 0 | 1) => setReview(side, { approved: false, sentBack: false });
-  /** Where each side deploys: a band along its own edge of the field, as deep as the admin set. */
-  const zones = computed<Record<string, ZoneRect>>(() => ({
-    0: zoneBand(0, finite(zoneDepth.value[0]), fieldSize.value), 1: zoneBand(1, finite(zoneDepth.value[1]), fieldSize.value),
-  }));
+  /** Where each side deploys, as the admin placed it (a number not given counts as 0, for drawing). */
+  const zones = computed<Record<string, ZoneRect>>(() => {
+    const drawn = (z: ZoneRect) => ({ x: finite(z.x), y: finite(z.y), w: finite(z.w), h: finite(z.h) });
+    return { 0: drawn(zoneRects.value[0]), 1: drawn(zoneRects.value[1]) };
+  });
 
-  /** The ground on the map: the battle's own; before the battle, generated from the preset and the seed. */
+  /** The ground on the map: the battle's own; before the battle, generated from the spec and the seed. */
   const terrain = computed<Terrain | null>(() => {
     revision.value;
     if (battle.value !== null) return battle.value.terrain;
-    if (terrainPreset.value === 'none') return null;
-    return new Terrain(generateTerrain(terrainPreset.value, seedSignal.value, fieldSize.value));
+    if (groundSpec.value === null) return null;
+    return new Terrain(generateTerrain(groundSpec.value, seedSignal.value, fieldSize.value));
   });
 
   /** The side whose details are hidden: the enemy, when planning from a player file. */
@@ -1031,12 +1033,10 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     const r = roundsPlanned.value;
     if (r !== null && !wholeAtLeast(r, 1)) problems.push('Rounds planned must be a whole number, 1 or more.');
     for (const side of [0, 1] as const) {
-      const d = zoneDepth.value[side];
-      const most = fieldSize.value.height / 2;
-      if (!(Number.isFinite(d) && d > 0 && d <= most)) {
-        problems.push(`${sides.value[side]}'s zone must be 1 to ${most} yards deep.`);
-      }
+      const problem = zoneProblem(zoneRects.value[side], fieldSize.value);
+      if (problem !== null) problems.push(`${sides.value[side]}'s deployment zone ${problem}.`);
     }
+    if (zonesOverlap(zoneRects.value[0], zoneRects.value[1])) problems.push('The two deployment zones overlap.');
     return problems;
   }
 
@@ -1084,11 +1084,17 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     return build('deployment');
   }
 
-  /** Admin: change how deep a side's deployment zone is (yards from its own edge). */
-  function setZoneDepth(side: 0 | 1, depth: number): void {
-    const next: [number, number] = [...zoneDepth.value];
-    next[side] = depth;
-    zoneDepth.value = next;
+  /** Admin: place a side's deployment zone (yards), anywhere on the field: to give one side the heights, say. */
+  function setZone(side: 0 | 1, zone: ZoneRect): void {
+    const next: [ZoneRect, ZoneRect] = [...zoneRects.value];
+    next[side] = { ...zone };
+    zoneRects.value = next;
+  }
+
+  /** Admin: the zones back to bands along each side's own edge, at the default depth. */
+  function resetZones(): void {
+    const f = fieldSize.value;
+    zoneRects.value = [zoneBand(0, defaultZoneDepth(f), f), zoneBand(1, defaultZoneDepth(f), f)];
   }
 
   /**
@@ -1128,8 +1134,8 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
   function setupDownload(): { name: string; text: string } {
     const setup: Setup & { format: string; version: number } = {
       format: SETUP_FORMAT, version: SETUP_VERSION, name: battleName.value, sides: [...sides.value],
-      seed: seedSignal.value, ground: terrainPreset.value, round_length: duration.value,
-      rounds_planned: roundsPlanned.value, start_clock: startClock.value, zone_depth: [...zoneDepth.value],
+      seed: seedSignal.value, ground: groundSpec.value === null ? null : { ...groundSpec.value }, round_length: duration.value,
+      rounds_planned: roundsPlanned.value, start_clock: startClock.value, zones: structuredClone(zoneRects.value),
       field: { ...fieldSize.value },
       units: structuredClone(units.value), review: structuredClone(review.value),
     };
@@ -1142,13 +1148,13 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     battleName.value = setup.name;
     sides.value = setup.sides;
     seedSignal.value = setup.seed;
-    terrainPreset.value = setup.ground === 'none' || TERRAIN_PRESETS.includes(setup.ground) ? setup.ground : 'none';
+    groundSpec.value = setup.ground;
     duration.value = setup.round_length;
     roundsPlanned.value = setup.rounds_planned;
     startClock.value = setup.start_clock;
     fieldSize.value = setup.field;
     mapView.value = null;
-    zoneDepth.value = setup.zone_depth;
+    zoneRects.value = setup.zones;
     units.value = setup.units;
     review.value = setup.review;
     positions.value = {};
@@ -1171,9 +1177,8 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
         if (modeSignal.value === 'admin') {
           return `This is the ${data.state.meta.sides[data.side]} player's file; open the full battle file instead.`;
         }
-        // older files (before the fog of war on the terrain, before the game flow) still open
-        if (![1, 2, PLAYER_VERSION].includes(data.version)) {
-          return `Unsupported player file version ${data.version} (expected 1 to ${PLAYER_VERSION}).`;
+        if (data.version !== PLAYER_VERSION) {
+          return `Unsupported player file version ${data.version} (expected ${PLAYER_VERSION}).`;
         }
         file = { side: data.side, tag: data.tag };
         b = Battle.fromDict(data.state);
@@ -1193,8 +1198,10 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
       org: { ...u.org }, // toDict always writes it
     }));
     battle.value = b;
-    const preset = b.terrain?.meta.preset;
-    terrainPreset.value = typeof preset === 'string' && TERRAIN_PRESETS.includes(preset) ? preset : 'none';
+    // the spec the ground was generated from, if it says so
+    const m = (b.terrain?.meta ?? {}) as Partial<GroundSpec>;
+    const spec = { type: m.type, relief: m.relief, cover: m.cover, water: m.water, settlement: m.settlement, roads: m.roads ?? 'none' } as GroundSpec;
+    groundSpec.value = groundProblem(spec) === null ? spec : null;
     mapRound.value = null;
     newRound();
     playerFileInfo.value = file;
@@ -1297,7 +1304,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
         : `these orders are for round ${meta.round}; the next round is ${b.round + 1}.`;
     }
     if (deploying() && Object.keys(plan.orders as object).length) return 'a deployment gives no orders, only places.';
-    // files from before tags have none
+    // a file written by hand may have no tag
     if (meta.tag !== undefined && meta.tag !== battleTag(b.toDict())) {
       return 'these orders were made from an older copy of the battle; send the player the latest.';
     }
@@ -1340,7 +1347,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
       }
       orderSources.value = sources;
       plansLoaded.value = { ...plansLoaded.value, [side]: file.name };
-      // a move without a facing (from an older orders file) keeps the unit's facing
+      // a move without a facing (as written by hand) keeps the unit's facing
       const moves = (plan.positions ?? {}) as Record<string, Point & { facing?: number }>;
       for (const [uid, place] of Object.entries(moves)) {
         const unit = battle.value!.units.get(uid)!;
@@ -1383,6 +1390,12 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     return b !== null && b.plan.phase === 'deployment' && !b.inZone(uid);
   }
 
+  /** Deploying: does this unit stand in a lake or a deep river (where it may not deploy)? */
+  function inWater(uid: string): boolean {
+    const b = battle.value;
+    return b !== null && b.plan.phase === 'deployment' && b.waterAt(uid) !== null;
+  }
+
   /** Admin: end the deployment and open round 1; returns what stops it (units outside their zone), or null. */
   function openBattle(): string | null {
     try {
@@ -1417,8 +1430,8 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     groupOrdered,
     field, fieldSize, setField, view, zoomMap, panMap, centreMap, fitMap,
     dispatchRound, dispatchOf, phase, sidebarTab, setTab, sidebarWide, setWide,
-    battleName, startClock, roundsPlanned, zoneDepth, zones, setZoneDepth, draftProblems, setupProblems, unitProblem,
-    review, sideProblems, approve, dropUnreadLines, setReviewNote, sendBack, outsideZone, openBattle,
+    battleName, startClock, roundsPlanned, zoneRects, zones, setZone, resetZones, draftProblems, setupProblems, unitProblem,
+    review, sideProblems, approve, dropUnreadLines, setReviewNote, sendBack, outsideZone, inWater, openBattle,
     openDeployment, setupDownload,
     units, sides, seed: seedSignal, battle, revision, orderOfBattle: orderOfBattleView,
     orders, duration, recordEvents, actingUnits, preview, history, resolve, summary, finish, download, open,
@@ -1426,7 +1439,7 @@ export function createStore(seed: number = Math.floor(Math.random() * 2 ** 32), 
     chooseAction, cancelTargeting, mode: modeSignal, playerSide, effectiveOrders, isAssumed, resetAssumption,
     estimate, runEstimate, planDownload, loadPlans, playerFileDownload, playerFileInfo, hiddenSide, fogSide, guesses, setGuess,
     modifiers, setModifier, plansLoaded, orderSources, withoutOrders, canRally, sideModifiers, setSideModifier, rangeOf,
-    layers, setLayer, focusedUnit, selectUnit, arcOf, terrainPreset, terrain, seenNow, lastSeenRound,
+    layers, setLayer, focusedUnit, selectUnit, arcOf, groundSpec, terrain, seenNow, lastSeenRound,
     addUnit, updateUnit, removeUnit, clearUnits, armyDownload, loadArmy, renameSide, newSeed, start, reset, touch, targetsFor, setOrder,
   };
 }

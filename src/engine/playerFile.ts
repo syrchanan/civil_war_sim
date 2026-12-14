@@ -5,12 +5,12 @@
  * rallied, but not its odds). The enemy side's modifiers are left out. Their stats
  * are a neutral placeholder, which the player can replace with guesses.
  *
- * Version 2, fog of war on the terrain (sight.ts): an enemy unit the side has never seen, at any round's start or
+ * Fog of war on the terrain (sight.ts): an enemy unit the side has never seen, at any round's start or
  * now, isn't in the file at all. One seen before but not now stands where it was last seen, with its men and
  * whether it was broken as seen then, marked `meta.last_seen` (that round). History keeps an enemy unit's place
- * and orders only for rounds it was seen at the start of. Version 1 files (no fog) still open.
+ * and orders only for rounds it was seen at the start of.
  *
- * Version 3 (game flow): units carry their org (corps, division, brigade), the enemy's as seen. While the armies
+ * Units carry their org (corps, division, brigade), the enemy's as seen. While the armies
  * are deploying (round 0) the file holds no enemy unit at all: nothing has been seen yet. The dice state stays with the admin; the
  * real battle's tag goes along, so the player's orders file can be checked against the battle it was made from.
  */

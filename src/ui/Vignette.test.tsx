@@ -5,6 +5,7 @@ import { signal } from '@preact/signals';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { createStore, type Store } from './store';
 import { closeRanks } from './testing';
@@ -67,9 +68,7 @@ describe('vignetteOf', () => {
   it('the ground under the unit, from the terrain', () => {
     const s = inBattle();
     const b = s.battle.value!;
-    (b as { terrain: Terrain | null }).terrain = new Terrain({
-      cell: 20, columns: 100, rows: 60, heights: Array(6000).fill(0), ground: 'f'.repeat(6000), meta: {},
-    });
+    (b as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(20, 100, 60, Array(6000).fill(0), 'f'.repeat(6000)));
     s.touch();
     s.selectUnit('us_1mn');
     expect(vignetteOf(s)!.ground).toBe('forest');
@@ -133,9 +132,7 @@ describe('on the map', () => {
 
   it('woods get their own sky', () => {
     const s = inBattle();
-    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain({
-      cell: 20, columns: 100, rows: 60, heights: Array(6000).fill(0), ground: 'f'.repeat(6000), meta: {},
-    });
+    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(20, 100, 60, Array(6000).fill(0), 'f'.repeat(6000)));
     render(<App store={s} />);
     act(() => s.selectUnit('us_1mn'));
     const sky = document.querySelector('.vignette rect')!.getAttribute('fill');

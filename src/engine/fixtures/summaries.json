@@ -368,8 +368,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "South",
@@ -386,8 +386,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -484,8 +484,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "South",
@@ -502,8 +502,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -600,8 +600,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "South",
@@ -618,8 +618,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -716,8 +716,8 @@
               "guns": 16
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "Defence",
@@ -734,8 +734,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -832,8 +832,8 @@
               "guns": 16
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "Defence",
@@ -850,8 +850,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -948,8 +948,8 @@
               "guns": 16
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         },
         {
           "name": "Defence",
@@ -966,8 +966,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -1483,7 +1483,7 @@
           "loss_share": 0.0006045949214026602,
           "hits_taken": 1,
           "hits_inflicted": 288,
-          "exchange_ratio": 288.0,
+          "exchange_ratio": 288,
           "prisoners_taken": 52,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -1575,7 +1575,7 @@
           "loss_share": 0.398,
           "hits_taken": 209,
           "hits_inflicted": 0,
-          "exchange_ratio": 0.0,
+          "exchange_ratio": 0,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -1592,10 +1592,10 @@
           "wounded": 0,
           "prisoners_lost": 0,
           "casualties": 0,
-          "casualty_share": 0.0,
+          "casualty_share": 0,
           "returned": 0,
           "final": 1654,
-          "loss_share": 0.0,
+          "loss_share": 0,
           "hits_taken": 0,
           "hits_inflicted": 209,
           "exchange_ratio": null,
@@ -1713,7 +1713,7 @@
           "loss_share": 0.0018137847642079807,
           "hits_taken": 4,
           "hits_inflicted": 200,
-          "exchange_ratio": 50.0,
+          "exchange_ratio": 50,
           "prisoners_taken": 51,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -1824,7 +1824,7 @@
           "loss_share": 0.7706855791962175,
           "hits_taken": 385,
           "hits_inflicted": 0,
-          "exchange_ratio": 0.0,
+          "exchange_ratio": 0,
           "prisoners_taken": 46,
           "guns_lost": 3,
           "guns_taken": 0,
@@ -2443,8 +2443,8 @@
               "men": 350
             }
           },
-          "avg_experience": 6.0,
-          "avg_morale": 6.0
+          "avg_experience": 6,
+          "avg_morale": 6
         },
         {
           "name": "Side 1",
@@ -2558,8 +2558,8 @@
               "men": 350
             }
           },
-          "avg_experience": 6.0,
-          "avg_morale": 6.0
+          "avg_experience": 6,
+          "avg_morale": 6
         },
         {
           "name": "Side 1",
@@ -2673,8 +2673,8 @@
               "men": 350
             }
           },
-          "avg_experience": 6.0,
-          "avg_morale": 6.0
+          "avg_experience": 6,
+          "avg_morale": 6
         },
         {
           "name": "Side 1",
@@ -2806,8 +2806,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -2921,8 +2921,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -3036,8 +3036,8 @@
               "guns": 8
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -3195,7 +3195,7 @@
           "loss_share": 0.0056,
           "hits_taken": 18,
           "hits_inflicted": 108,
-          "exchange_ratio": 6.0,
+          "exchange_ratio": 6,
           "prisoners_taken": 96,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -3811,8 +3811,8 @@
               "men": 3000
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -3823,17 +3823,17 @@
           "units": 5,
           "units_out": 0,
           "started": 2772,
-          "killed": 15,
-          "wounded": 50,
+          "killed": 16,
+          "wounded": 51,
           "prisoners_lost": 0,
-          "casualties": 65,
-          "casualty_share": 0.023448773448773448,
-          "returned": 22,
-          "final": 2729,
-          "loss_share": 0.015512265512265512,
-          "hits_taken": 65,
-          "hits_inflicted": 72,
-          "exchange_ratio": 1.1076923076923078,
+          "casualties": 67,
+          "casualty_share": 0.024170274170274172,
+          "returned": 23,
+          "final": 2728,
+          "loss_share": 0.015873015873015872,
+          "hits_taken": 67,
+          "hits_inflicted": 70,
+          "exchange_ratio": 1.044776119402985,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -3846,17 +3846,17 @@
           "units": 4,
           "units_out": 0,
           "started": 3000,
-          "killed": 17,
-          "wounded": 55,
+          "killed": 16,
+          "wounded": 54,
           "prisoners_lost": 0,
-          "casualties": 72,
-          "casualty_share": 0.024,
-          "returned": 20,
-          "final": 2948,
-          "loss_share": 0.017333333333333333,
-          "hits_taken": 72,
-          "hits_inflicted": 65,
-          "exchange_ratio": 0.9027777777777778,
+          "casualties": 70,
+          "casualty_share": 0.023333333333333334,
+          "returned": 19,
+          "final": 2949,
+          "loss_share": 0.017,
+          "hits_taken": 70,
+          "hits_inflicted": 67,
+          "exchange_ratio": 0.9571428571428572,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -3868,8 +3868,8 @@
           "name": "Side 0",
           "power": 2.1851763517859446,
           "expected": 0.5643682133891009,
-          "result": 0.5127737226277372,
-          "score": -0.05159449076136369,
+          "result": 0.5054744525547445,
+          "score": -0.05889376083435638,
           "general": {
             "name": "McClellan",
             "battle": "the Seven Days (1862)",
@@ -3880,8 +3880,8 @@
           "name": "Side 1",
           "power": 1.8387576923076918,
           "expected": 0.4356317866108991,
-          "result": 0.48722627737226276,
-          "score": 0.05159449076136369,
+          "result": 0.49452554744525545,
+          "score": 0.05889376083435638,
           "general": {
             "name": "Wellington",
             "battle": "Waterloo (1815)",
@@ -3926,8 +3926,8 @@
               "men": 3000
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -3938,17 +3938,17 @@
           "units": 5,
           "units_out": 0,
           "started": 2772,
-          "killed": 13,
-          "wounded": 50,
+          "killed": 11,
+          "wounded": 44,
           "prisoners_lost": 0,
-          "casualties": 63,
-          "casualty_share": 0.022727272727272728,
-          "returned": 24,
-          "final": 2733,
-          "loss_share": 0.01406926406926407,
-          "hits_taken": 63,
-          "hits_inflicted": 89,
-          "exchange_ratio": 1.4126984126984128,
+          "casualties": 55,
+          "casualty_share": 0.01984126984126984,
+          "returned": 17,
+          "final": 2734,
+          "loss_share": 0.013708513708513708,
+          "hits_taken": 55,
+          "hits_inflicted": 56,
+          "exchange_ratio": 1.018181818181818,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -3961,17 +3961,17 @@
           "units": 4,
           "units_out": 0,
           "started": 3000,
-          "killed": 16,
-          "wounded": 73,
+          "killed": 14,
+          "wounded": 42,
           "prisoners_lost": 0,
-          "casualties": 89,
-          "casualty_share": 0.029666666666666668,
-          "returned": 30,
-          "final": 2941,
-          "loss_share": 0.019666666666666666,
-          "hits_taken": 89,
-          "hits_inflicted": 63,
-          "exchange_ratio": 0.7078651685393258,
+          "casualties": 56,
+          "casualty_share": 0.018666666666666668,
+          "returned": 19,
+          "final": 2963,
+          "loss_share": 0.012333333333333333,
+          "hits_taken": 56,
+          "hits_inflicted": 55,
+          "exchange_ratio": 0.9821428571428571,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -3983,24 +3983,24 @@
           "name": "Side 0",
           "power": 2.1851763517859446,
           "expected": 0.5643682133891009,
-          "result": 0.5427631578947368,
-          "score": -0.02160505549436409,
+          "result": 0.5022522522522522,
+          "score": -0.062115961136848696,
           "general": {
-            "name": "Meade",
-            "battle": "Gettysburg (1863)",
-            "from": -0.03
+            "name": "McClellan",
+            "battle": "the Seven Days (1862)",
+            "from": -0.1
           }
         },
         {
           "name": "Side 1",
           "power": 1.8387576923076918,
           "expected": 0.4356317866108991,
-          "result": 0.45723684210526316,
-          "score": 0.02160505549436409,
+          "result": 0.49774774774774777,
+          "score": 0.062115961136848696,
           "general": {
-            "name": "Meade",
-            "battle": "Gettysburg (1863)",
-            "from": -0.03
+            "name": "Wellington",
+            "battle": "Waterloo (1815)",
+            "from": 0.03
           }
         }
       ]
@@ -4041,8 +4041,8 @@
               "men": 3000
             }
           },
-          "avg_experience": 5.0,
-          "avg_morale": 5.0
+          "avg_experience": 5,
+          "avg_morale": 5
         }
       ],
       "side_summary": [
@@ -4053,17 +4053,17 @@
           "units": 5,
           "units_out": 0,
           "started": 2772,
-          "killed": 10,
-          "wounded": 40,
+          "killed": 12,
+          "wounded": 44,
           "prisoners_lost": 0,
-          "casualties": 50,
-          "casualty_share": 0.018037518037518036,
-          "returned": 14,
-          "final": 2736,
-          "loss_share": 0.012987012987012988,
-          "hits_taken": 50,
-          "hits_inflicted": 54,
-          "exchange_ratio": 1.08,
+          "casualties": 56,
+          "casualty_share": 0.020202020202020204,
+          "returned": 15,
+          "final": 2731,
+          "loss_share": 0.01479076479076479,
+          "hits_taken": 56,
+          "hits_inflicted": 48,
+          "exchange_ratio": 0.8571428571428571,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -4076,17 +4076,17 @@
           "units": 4,
           "units_out": 0,
           "started": 3000,
-          "killed": 14,
-          "wounded": 40,
+          "killed": 13,
+          "wounded": 35,
           "prisoners_lost": 0,
-          "casualties": 54,
-          "casualty_share": 0.018,
-          "returned": 16,
-          "final": 2962,
-          "loss_share": 0.012666666666666666,
-          "hits_taken": 54,
-          "hits_inflicted": 50,
-          "exchange_ratio": 0.9259259259259259,
+          "casualties": 48,
+          "casualty_share": 0.016,
+          "returned": 14,
+          "final": 2966,
+          "loss_share": 0.011333333333333334,
+          "hits_taken": 48,
+          "hits_inflicted": 56,
+          "exchange_ratio": 1.1666666666666667,
           "prisoners_taken": 0,
           "guns_lost": 0,
           "guns_taken": 0,
@@ -4098,8 +4098,8 @@
           "name": "Side 0",
           "power": 2.1851763517859446,
           "expected": 0.5643682133891009,
-          "result": 0.5096153846153846,
-          "score": -0.054752828773716344,
+          "result": 0.4807692307692307,
+          "score": -0.0835989826198702,
           "general": {
             "name": "McClellan",
             "battle": "the Seven Days (1862)",
@@ -4110,8 +4110,8 @@
           "name": "Side 1",
           "power": 1.8387576923076918,
           "expected": 0.4356317866108991,
-          "result": 0.4903846153846154,
-          "score": 0.054752828773716344,
+          "result": 0.5192307692307692,
+          "score": 0.08359898261987009,
           "general": {
             "name": "Wellington",
             "battle": "Waterloo (1815)",

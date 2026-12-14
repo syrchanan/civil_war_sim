@@ -418,15 +418,27 @@ export class Battle {
     return zone === undefined || pos === null || inside(zone, pos.x, pos.y);
   }
 
-  /** What stops the battle opening: units not placed yet, or placed outside their side's zone. */
+  /** What stops the battle opening: units not placed yet, placed outside their side's zone, or in a lake or river. */
   deploymentProblems(): string[] {
     const problems: string[] = [];
     for (const [uid, unit] of this.units) {
       if (unit.size === 0) continue;
-      if (unit.regiment.position === null) problems.push(`${unit.name} has not been placed.`);
-      else if (!this.inZone(uid)) problems.push(`${unit.name} stands outside its side's deployment zone.`);
+      const p = unit.regiment.position;
+      if (p === null) {
+        problems.push(`${unit.name} has not been placed.`);
+        continue;
+      }
+      if (!this.inZone(uid)) problems.push(`${unit.name} stands outside its side's deployment zone.`);
+      const water = this.waterAt(uid);
+      if (water !== null) problems.push(`${unit.name} stands in a ${water}.`);
     }
     return problems;
+  }
+
+  /** The water (a lake, a deep river) a unit stands in; null on dry ground, unplaced, or without terrain. */
+  waterAt(uid: string): 'lake' | 'river' | null {
+    const p = this.unit(uid).regiment.position;
+    return this.terrain === null || p === null ? null : this.terrain.waterAt(p.x, p.y);
   }
 
   /** End the deployment (round 0): every unit placed inside its side's zone; the first round can be fought. */
@@ -598,8 +610,12 @@ export class Battle {
     return sightBetween(t, this.params.sight, p, this.unit(viewer).key[0], q, this.unit(target).key[0]);
   }
 
-  /** The share more (or less) the attacker's fire tells from its height over the target; 0 without terrain. */
+  /**
+   * The share more (or less) the attacker's fire tells from its height over the target; 0 without terrain, and for
+   * types not in `sight.elevation_types` (only artillery, by default).
+   */
   elevationBonus(attacker: string, target: string): number {
+    if (!this.params.sight.elevation_types.includes(this.unit(attacker).key[0])) return 0.0;
     const t = this.terrain;
     const p = this.unit(attacker).regiment.position;
     const q = this.unit(target).regiment.position;

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { createStore, type Store } from './store';
 import { closeRanks } from './testing';
@@ -171,14 +172,10 @@ describe('unitInfoOf', () => {
     const s = inBattle();
     s.selectUnit('us_1mn');
     expect(rows(s).Ground).toBeUndefined();
-    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain({
-      cell: 20, columns: 100, rows: 60, heights: Array(6000).fill(12), ground: 'r'.repeat(6000), meta: {},
-    });
+    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(20, 100, 60, Array(6000).fill(12), 'r'.repeat(6000)));
     s.touch();
     expect(rows(s).Ground).toBe('Rough ground, 12 yd up');
-    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain({
-      cell: 20, columns: 100, rows: 60, heights: Array(6000).fill(0), ground: 'o'.repeat(6000), meta: {},
-    });
+    (s.battle.value! as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(20, 100, 60, Array(6000).fill(0), 'o'.repeat(6000)));
     s.touch();
     expect(rows(s).Ground).toBe('Open ground'); // heights are above the lowest ground: 0 says nothing
   });

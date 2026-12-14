@@ -11,9 +11,12 @@ import { save } from './FileBar';
 import { blockSize, FIELD_PRESETS, suggestField } from './field';
 import { clockText } from './format';
 import type { Store } from './store';
-import { TERRAIN_PRESETS } from './terrainGen';
+import { COVERS, GROUND_TYPES, groundOf, RELIEFS, ROADS, SETTLEMENTS, typeName, WATERS } from './terrainGen';
 
-const presetName = (p: string) => p[0].toUpperCase() + p.slice(1);
+/** The roads dial's settings as the admin reads them. */
+const ROAD_NAMES: Record<string, string> = { none: 'None', lanes: 'Farm lanes', roads: 'Roads', railway: 'Roads and a railway' };
+
+const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 
 /** '1:00 to 5:00 pm' for the rounds planned; null without a start clock or a fixed number of rounds. */
 export function daySpan(clock: string | null, roundLength: number, rounds: number | null): string | null {
@@ -60,15 +63,53 @@ function TheDay({ store }: { store: Store }) {
 }
 
 function TheGround({ store }: { store: Store }) {
+  const spec = store.groundSpec.value;
   return (
     <section class="setup-card">
       <h3>The ground</h3>
       <label>Ground
-        <select aria-label="Ground" value={store.terrainPreset.value} onChange={(e) => { store.terrainPreset.value = e.currentTarget.value; }}>
+        <select aria-label="Ground" value={spec?.type ?? 'none'} onChange={(e) => {
+          const type = e.currentTarget.value;
+          store.groundSpec.value = type === 'none' ? null : groundOf(type);
+        }}>
           <option value="none">Open field</option>
-          {TERRAIN_PRESETS.map((p) => <option value={p}>{presetName(p)}</option>)}
+          {GROUND_TYPES.map((t) => <option value={t}>{typeName(t)}</option>)}
         </select>
       </label>
+      {spec !== null && (
+        <div class="pair">
+          <label>Relief
+            <select aria-label="Ground relief" value={spec.relief}
+              onChange={(e) => { store.groundSpec.value = { ...spec, relief: e.currentTarget.value }; }}>
+              {RELIEFS.map((r) => <option value={r}>{cap(r)}</option>)}
+            </select>
+          </label>
+          <label>Cover
+            <select aria-label="Ground cover" value={spec.cover}
+              onChange={(e) => { store.groundSpec.value = { ...spec, cover: e.currentTarget.value }; }}>
+              {COVERS.map((c) => <option value={c}>{cap(c)}</option>)}
+            </select>
+          </label>
+          <label>Water
+            <select aria-label="Ground water" value={spec.water}
+              onChange={(e) => { store.groundSpec.value = { ...spec, water: e.currentTarget.value }; }}>
+              {WATERS.map((w) => <option value={w}>{cap(w)}</option>)}
+            </select>
+          </label>
+          <label>Settlement
+            <select aria-label="Ground settlement" value={spec.settlement}
+              onChange={(e) => { store.groundSpec.value = { ...spec, settlement: e.currentTarget.value }; }}>
+              {SETTLEMENTS.map((s) => <option value={s}>{cap(s)}</option>)}
+            </select>
+          </label>
+          <label>Roads
+            <select aria-label="Ground roads" value={spec.roads}
+              onChange={(e) => { store.groundSpec.value = { ...spec, roads: e.currentTarget.value }; }}>
+              {ROADS.map((r) => <option value={r}>{ROAD_NAMES[r]}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       <div class="pair">
         <label>Seed
           <input aria-label="Seed" type="number" min="0" class="num" value={numberText(store.seed.value)}
@@ -76,7 +117,7 @@ function TheGround({ store }: { store: Store }) {
         </label>
         <button onClick={() => store.newSeed()}>New seed</button>
       </div>
-      <p class="note">The seed draws the ground and the battle's dice.</p>
+      <p class="note">A type of ground sets its relief, cover, water, settlement and roads to start from. The seed draws the ground and the battle's dice.</p>
     </section>
   );
 }
@@ -136,20 +177,30 @@ function TheField({ store }: { store: Store }) {
   );
 }
 
+const ZONE_FIELDS: ['x' | 'y' | 'w' | 'h', string][] = [['x', 'x'], ['y', 'y'], ['w', 'width'], ['h', 'depth']];
+
 function Zones({ store }: { store: Store }) {
   return (
     <section class="setup-card">
       <h3>Deployment zones</h3>
-      <div class="pair">
-        {([0, 1] as const).map((side) => (
-          <label>{store.sides.value[side]} (yd deep)
-            <input type="number" min="1" max={store.fieldSize.value.height / 2} class="num" value={numberText(store.zoneDepth.value[side])}
-              aria-label={`${store.sides.value[side]} zone depth (yards)`}
-              onInput={(e) => store.setZoneDepth(side, toNumber(e.currentTarget.value))} />
-          </label>
-        ))}
-      </div>
-      <p class="note">Each side deploys in a band along its own edge of the field.</p>
+      {([0, 1] as const).map((side) => {
+        const zone = store.zoneRects.value[side];
+        return (
+          <fieldset class="zone-fields">
+            <legend>{store.sides.value[side]}</legend>
+            {ZONE_FIELDS.map(([key, label]) => (
+              <label>{label}
+                <input type="number" min="0" class="num" value={numberText(zone[key])}
+                  aria-label={`${store.sides.value[side]} zone ${label} (yards)`}
+                  onInput={(e) => store.setZone(side, { ...zone, [key]: toNumber(e.currentTarget.value) })} />
+              </label>
+            ))}
+          </fieldset>
+        );
+      })}
+      <button onClick={() => store.resetZones()}>Bands</button>
+      <p class="note">Each side deploys in its zone. Place the zones anywhere on the field (drag them on the map, or
+        their edges), to give one side the heights, say; Bands puts them back along each side's own edge.</p>
     </section>
   );
 }

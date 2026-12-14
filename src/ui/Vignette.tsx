@@ -20,7 +20,9 @@ export interface VignetteState {
 const DOING: Record<Pose, string> = {
   idle: 'standing', firing: 'firing', charging: 'charging', melee: 'in melee', broken: 'broken, running',
 };
-const ON: Record<Ground, string> = { open: 'on open ground', forest: 'in the woods', rough: 'on rough ground' };
+const ON: Record<Ground, string> = {
+  open: 'on open ground', forest: 'in the woods', rough: 'on rough ground', lake: 'in a lake', 'built-up': 'in the town',
+};
 
 /** 'Firing, in the woods'. */
 export const doing = (v: VignetteState): string => `${DOING[v.pose][0].toUpperCase()}${DOING[v.pose].slice(1)}, ${ON[v.ground]}`;

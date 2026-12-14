@@ -48,7 +48,7 @@ describe('admin modifiers (one round)', () => {
     expect(firm.units.get('x')!.morale.resolve).toBe(1);
   });
 
-  it('last one round, are recorded in it, and round-trip (absent in older files)', () => {
+  it('last one round, are recorded in it, and round-trip', () => {
     const b = battle();
     const first = b.resolveRound(30, FIRE, false, { a: { fire: -0.15, note: 'uphill' } });
     expect(first.modifiers).toEqual({ a: { fire: -0.15, melee: 0, morale: 0, note: 'uphill' } });
@@ -56,8 +56,6 @@ describe('admin modifiers (one round)', () => {
     expect(b.resolveRound(30, FIRE).modifiers).toEqual({});
     const data = b.toDict();
     expect(Battle.fromDict(data).toDict()).toEqual(data);
-    delete (data.history[0] as { modifiers?: unknown }).modifiers;
-    expect(Battle.fromDict(data).history[0].modifiers).toEqual({});
   });
 
   it('zero modifiers change nothing', () => {

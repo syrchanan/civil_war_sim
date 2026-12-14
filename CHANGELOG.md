@@ -7,12 +7,41 @@ Design decisions and status live in `docs/ROADMAP.md`.
 ## [Unreleased]
 
 ### Removed
+- **Old file versions** (Phase E, E1): only the current battle state (version 4), player and setup files open. No
+  game had been played, so there were no files to keep. Hand-written orders files may still leave out the tag and
+  a move's facing.
 - The Python engine, CLI and tuning tools (`python/`), its config (`config/*.yaml`), scenarios, the players'
   spreadsheet workflow and the Python-only test cases. The TypeScript engine is the only engine: its defaults are
   edited in `src/engine/defaults.json`, and the parity fixtures are kept as frozen golden fixtures in
   `src/engine/fixtures/`. Git history keeps everything; tools are to be rebuilt in TypeScript when needed.
 
 ### Changed
+- **Roads and railways** (Phase E, E5): a fifth ground dial (none, farm lanes, roads, roads and a railway). Through
+  roads follow the easiest ground from edge to edge, along a village's or town's streets; lanes join each farm to
+  the nearest road; a railway holds a gentle grade, so it runs in cuts and on embankments, and is sometimes
+  unfinished. Bridges and fords where they meet water; gates where they cross fences. A Roads and railways layer
+  draws them. Setups from before the dial open with no roads, their ground as it was.
+- **Farms, fences, villages and towns** (Phase E, E4): a fourth ground dial (none, farms, village, town). Farmsteads
+  on open ground near water with fenced fields around them, stone walls on rocky or broken ground; a village along
+  two crossing streets; a town of built-up ground with a church, a seminary and a mill or court house (on river
+  bluffs, by the river below the bluff). A Buildings and fences layer draws them.
+- **Water** (Phase E, E3): a third ground dial (dry, streams, river). Lakes fill the land's basins, level; a river
+  crosses the field (at a bluff's foot, in a valley) with a few fords; streams follow the drainage, mostly shallow.
+  The river and long streams are named. A Water layer draws them. Deployment won't open round 1 while a unit stands
+  in a lake or a deep river.
+- **The ground is a type and two dials** (Phase E, E2): a ridge line, two ridges and a valley, river bluffs, rolling
+  farmland, the wilderness or custom, with relief (flat to broken) and cover (open to wooded). The old presets are
+  gone. Heights are placed, named landforms (ridges, hills, valleys…) at realistic heights over gentle noise, and the
+  ground drains; steep faces get cliffs; woods and rocks follow the landforms.
+- **Deployment zones are placed by the admin** anywhere on the field in setup (drag a zone's label or edges, or type
+  its place); Bands puts them back along each side's edge.
+- **The height bonus applies to artillery only** (`sight.elevation_types`); musketry fired downhill gains nothing.
+- **The terrain format** (Phase E, E1; state version 4): heights and ground on separate grids (heights about a
+  hundred cells across, ground a fixed 20 yd cell saved as runs), new ground kinds (lake, built-up), and room for
+  lines (streams, rivers, fences, walls, roads, railways, cliffs), crossings, buildings and settlements. No battle
+  result changed.
+- **Rough ground is rocky ground** from its own noise at each preset's share, no longer the steep ground; slope comes
+  from the heights.
 - **The client's new look and game flow** (Phase D, branch `ui-overhaul`): style A, a "period map table" (parchment
   and ink, IM Fell English SC over Source Serif 4, bundled), the field on the left at the window's height and one
   tabbed sidebar on the right whose tabs follow the battle's phase (setup, deployment, battle, nightfall).
@@ -20,6 +49,10 @@ Design decisions and status live in `docs/ROADMAP.md`.
   typecheck and the tests with coverage, for CI and the pre-push hook alike; the Node version is in `.nvmrc`.
 
 ### Added
+- **A map legend and a ground tooltip** (Phase E, E6): the legend lists each kind of feature the map has, with a
+  sample; hovering the field with a mouse shows the spot's height and slope, its ground and landform, and the
+  water, roads, buildings and settlement there.
+- `npm run fixtures:record`: re-records the golden battles when a result changes on purpose.
 - Range (positions pass P1): fire falls off with distance from each weapon's and ammo's close range to its maximum
   range (`range` in `src/engine/defaults.json`); a charge's approach takes as long as the distance needs. The
   orders table shows each firing unit's distance and effect.

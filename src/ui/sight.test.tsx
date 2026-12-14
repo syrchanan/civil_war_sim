@@ -4,6 +4,7 @@ import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Terrain } from '../engine';
+import { gridTerrain } from '../engine/testing';
 import { App } from './App';
 import { rangeText } from './format';
 import { createStore } from './store';
@@ -34,7 +35,7 @@ function onRidge() {
   const rows = 60;
   const heights: number[] = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) heights.push(r === 30 ? 40 : 0);
-  (b as { terrain: Terrain | null }).terrain = new Terrain({ cell, columns, rows, heights, ground: 'o'.repeat(6000), meta: {} });
+  (b as { terrain: Terrain | null }).terrain = new Terrain(gridTerrain(cell, columns, rows, heights, 'o'.repeat(6000)));
   s.touch();
   return s;
 }

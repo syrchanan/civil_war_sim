@@ -57,7 +57,7 @@ describe('store: opening round 0', () => {
   it('builds the battle deploying, with the plan, the zones and the name; each unit inside its zone', () => {
     const s = createStore(1863);
     s.battleName.value = '  Example Ridge ';
-    s.setZoneDepth(1, 200);
+    s.setZone(1, { x: 300, y: 100, w: 1200, h: 300 }); // placed by the admin, away from the edge
     s.moveUnit(s.units.value[0].id, { x: 50, y: 50 }); // placed by hand: drawn up afresh
     approved(s);
     expect(s.openDeployment()).toEqual([]);
@@ -65,7 +65,7 @@ describe('store: opening round 0', () => {
     expect(b.meta.name).toBe('Example Ridge');
     expect(b.plan).toEqual({
       rounds_planned: 4, start_clock: '13:00', phase: 'deployment',
-      zones: { 0: zoneBand(0, DEFAULT_ZONE_DEPTH), 1: zoneBand(1, 200) },
+      zones: { 0: zoneBand(0, DEFAULT_ZONE_DEPTH), 1: { x: 300, y: 100, w: 1200, h: 300 } },
     });
     expect(b.deploymentProblems()).toEqual([]);
     for (const u of b.units.values()) {
@@ -88,8 +88,8 @@ describe('store: opening round 0', () => {
     s.seed.value = -1;
     s.duration.value = 0;
     s.roundsPlanned.value = 0;
-    s.setZoneDepth(0, 0);
-    s.setZoneDepth(1, FIELD.height);
+    s.setZone(0, { x: 0, y: 900, w: 2000, h: 40 });
+    s.setZone(1, { x: 0, y: 0, w: 2000, h: 1000 });
     s.updateUnit(uid, { size: 0 });
     s.updateUnit(s.units.value[1].id, { stats: 'x/5/0/0' });
     s.units.value = s.units.value.filter((u) => u.side === 0);
@@ -100,8 +100,8 @@ describe('store: opening round 0', () => {
       `The seed must be a whole number from 0 to ${2 ** 32 - 1}.`,
       'The round length must be more than 0 minutes.',
       'Rounds planned must be a whole number, 1 or more.',
-      `Union's zone must be 1 to ${FIELD.height / 2} yards deep.`,
-      `Confederate's zone must be 1 to ${FIELD.height / 2} yards deep.`,
+      "Union's deployment zone must lie on the field, at least 50 yards each way.",
+      'The two deployment zones overlap.',
       "Union's army has not been approved.",
       "Confederate's army has not been approved.",
     ]);
@@ -123,40 +123,58 @@ describe('store: the setup file', () => {
   it('saves the day, the ground, the zones and the armies, and opens again', () => {
     const s = createStore(1863);
     s.battleName.value = 'The Battle of Example Ridge!';
-    s.terrainPreset.value = 'hills';
+    s.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams', settlement: 'farms', roads: 'roads' };
     s.duration.value = 45;
     s.roundsPlanned.value = 6;
     s.startClock.value = '09:30';
-    s.setZoneDepth(0, 250);
+    s.setZone(0, zoneBand(0, 250));
     s.updateUnit(s.units.value[0].id, { org: { brigade: 'Harrow' } });
     const file = s.setupDownload();
     expect(file.name).toBe('setup-the-battle-of-example-ridge.json');
     const data = JSON.parse(file.text);
     expect(data).toMatchObject({
-      format: SETUP_FORMAT, version: SETUP_VERSION, name: 'The Battle of Example Ridge!', seed: 1863, ground: 'hills',
-      round_length: 45, rounds_planned: 6, start_clock: '09:30', zone_depth: [250, DEFAULT_ZONE_DEPTH],
+      format: SETUP_FORMAT, version: SETUP_VERSION, name: 'The Battle of Example Ridge!', seed: 1863, ground: { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams', settlement: 'farms', roads: 'roads' },
+      round_length: 45, rounds_planned: 6, start_clock: '09:30', zones: [zoneBand(0, 250), zoneBand(1, DEFAULT_ZONE_DEPTH)],
     });
 
     const t = createStore(1);
     t.start(); // a battle open is dropped
     expect(t.open(file.text)).toBeNull();
     expect(t.battle.value).toBeNull();
-    expect([t.battleName.value, t.terrainPreset.value, t.duration.value, t.roundsPlanned.value, t.startClock.value,
-      t.zoneDepth.value, t.seed.value]).toEqual(['The Battle of Example Ridge!', 'hills', 45, 6, '09:30',
-      [250, DEFAULT_ZONE_DEPTH], 1863]);
+    expect([t.battleName.value, t.groundSpec.value, t.duration.value, t.roundsPlanned.value, t.startClock.value,
+      t.zoneRects.value, t.seed.value]).toEqual(['The Battle of Example Ridge!', { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams', settlement: 'farms', roads: 'roads' }, 45, 6, '09:30',
+      [zoneBand(0, 250), zoneBand(1, DEFAULT_ZONE_DEPTH)], 1863]);
     expect(t.units.value).toEqual(s.units.value.map((u) => ({ ...u, org: u.org ?? {} })));
     expect(t.sides.value).toEqual(s.sides.value);
   });
 
-  it('an unnamed battle, open-ended with no clock, on an unknown ground', () => {
+  it('an unnamed battle, open-ended with no clock, on an open field', () => {
     const s = createStore(1863);
     s.roundsPlanned.value = null;
     s.startClock.value = null;
     expect(s.setupDownload().name).toBe('setup-battle.json');
-    const data = { ...setupOf(s), ground: 'swamp' };
     const t = createStore(1);
-    expect(t.open(JSON.stringify(data))).toBeNull();
-    expect([t.terrainPreset.value, t.roundsPlanned.value, t.startClock.value]).toEqual(['none', null, null]);
+    t.groundSpec.value = { type: 'ridge-line', relief: 'hilly', cover: 'mixed', water: 'streams', settlement: 'farms', roads: 'roads' };
+    expect(t.open(JSON.stringify(setupOf(s)))).toBeNull();
+    expect([t.groundSpec.value, t.roundsPlanned.value, t.startClock.value]).toEqual([null, null, null]);
+  });
+
+  it('refuses a ground that is not a known type of ground with its dials', () => {
+    const data = setupOf(createStore(1863));
+    const t = createStore(1);
+    const open = (ground: unknown) => t.open(JSON.stringify({ ...data, ground }));
+    expect(open('hills')).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
+    expect(open(undefined)).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
+    expect(open({ type: 'custom', relief: 'flat', cover: 'open' })).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
+    expect(open({ type: 'swamp', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms' })).toContain('Unknown type of ground swamp');
+    expect(open({ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms', roads: 3 })).toBe('The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.');
+  });
+
+  it('a setup from before the roads dial opens with no roads: its ground as it was', () => {
+    const data = setupOf(createStore(1863));
+    const t = createStore(1);
+    expect(t.open(JSON.stringify({ ...data, ground: { type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms' } }))).toBeNull();
+    expect(t.groundSpec.value).toEqual({ type: 'custom', relief: 'flat', cover: 'open', water: 'dry', settlement: 'farms', roads: 'none' });
   });
 
   it('says what is wrong with a setup file', () => {
@@ -169,14 +187,15 @@ describe('store: the setup file', () => {
       [{ sides: 'x' }, 'The setup needs a name and two side names.'],
       [{ sides: ['a'] }, 'The setup needs a name and two side names.'],
       [{ sides: ['a', 2] }, 'The setup needs a name and two side names.'],
-      [{ seed: 'x' }, 'The setup needs a seed, a ground and a round length.'],
-      [{ ground: 1 }, 'The setup needs a seed, a ground and a round length.'],
-      [{ round_length: null }, 'The setup needs a seed, a ground and a round length.'],
+      [{ seed: 'x' }, 'The setup needs a seed and a round length.'],
+      [{ ground: 1 }, 'The setup\'s ground must be empty (an open field) or {type, relief, cover, water, settlement, roads}.'],
+      [{ round_length: null }, 'The setup needs a seed and a round length.'],
       [{ rounds_planned: '4' }, 'Rounds planned and the start clock must be a number and a time, or empty.'],
       [{ start_clock: 13 }, 'Rounds planned and the start clock must be a number and a time, or empty.'],
-      [{ zone_depth: 300 }, 'The setup needs a zone depth for each side.'],
-      [{ zone_depth: [300] }, 'The setup needs a zone depth for each side.'],
-      [{ zone_depth: [300, 'x'] }, 'The setup needs a zone depth for each side.'],
+      [{ zones: 300 }, 'The setup needs a deployment zone {x, y, w, h} for each side.'],
+      [{ zones: [zoneBand(0, 300)] }, 'The setup needs a deployment zone {x, y, w, h} for each side.'],
+      [{ zones: [zoneBand(0, 300), null] }, 'The setup needs a deployment zone {x, y, w, h} for each side.'],
+      [{ zones: [zoneBand(0, 300), { ...zoneBand(1, 300), h: 'x' }] }, 'The setup needs a deployment zone {x, y, w, h} for each side.'],
       [{ units: {} }, 'The setup needs a list of units.'],
       [{ units: [{ ...unit, id: 1 }] }, 'unit 1 needs an id and a name.'],
       [{ units: [{ ...unit, name: null }] }, 'unit 1 needs an id and a name.'],
@@ -232,9 +251,14 @@ describe('the setup panel', () => {
     fireEvent.input(p.getByLabelText('First round starts'), { target: { value: '' } });
     expect(s.startClock.value).toBeNull();
     fireEvent.input(p.getByLabelText('Union zone depth (yards)'), { target: { value: '250' } });
-    fireEvent.input(p.getByLabelText('Confederate zone depth (yards)'), { target: { value: '' } });
-    expect(s.zoneDepth.value).toEqual([250, NaN]);
-    expect((p.getByLabelText('Confederate zone depth (yards)') as HTMLInputElement).value).toBe('');
+    fireEvent.input(p.getByLabelText('Union zone y (yards)'), { target: { value: '950' } });
+    fireEvent.input(p.getByLabelText('Confederate zone x (yards)'), { target: { value: '400' } });
+    fireEvent.input(p.getByLabelText('Confederate zone width (yards)'), { target: { value: '' } });
+    expect(s.zoneRects.value).toEqual([{ x: 0, y: 950, w: 2000, h: 250 }, { x: 400, y: 0, w: NaN, h: 360 }]);
+    expect((p.getByLabelText('Confederate zone width (yards)') as HTMLInputElement).value).toBe('');
+    expect(s.zones.value[1]).toEqual({ x: 400, y: 0, w: 0, h: 360 }); // drawn with nothing for what isn't a number
+    fireEvent.click(p.getByRole('button', { name: 'Bands' }));
+    expect(s.zoneRects.value).toEqual([zoneBand(0, DEFAULT_ZONE_DEPTH), zoneBand(1, DEFAULT_ZONE_DEPTH)]);
   });
 
   it('shows each army\'s size and problems', () => {

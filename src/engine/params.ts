@@ -587,6 +587,8 @@ export interface SightData {
   edge_clear: number;
   elevation_scale: number;
   elevation_max: number;
+  /** The unit types whose fire tells more from higher ground (artillery: firing downhill gave infantry no edge). */
+  elevation_types: string[];
 }
 
 export interface SightParams extends Readonly<SightData> {}
@@ -605,6 +607,11 @@ export class SightParams {
       if (!(data[name] > 0)) throw new ValueError(`${name} must be > 0.`);
     }
     if (!(data.elevation_max >= 0 && data.elevation_max <= 1)) throw new ValueError('elevation_max must be in [0, 1].');
+    const types = data.elevation_types;
+    if (!Array.isArray(types) || types.some((t) => !(UNIT_TYPES as readonly string[]).includes(t))
+      || new Set(types).size !== types.length) {
+      throw new ValueError(`elevation_types must be a list of distinct unit types (${UNIT_TYPES.join(', ')}).`);
+    }
     Object.assign(this, structuredClone(data));
     Object.freeze(this);
   }

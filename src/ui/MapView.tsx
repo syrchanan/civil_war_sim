@@ -9,13 +9,21 @@
  */
 
 import { Component, type JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { type Signal, signal } from '@preact/signals';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 
 import defaults from '../engine/defaults.json';
-import type { Terrain, TerrainData } from '../engine';
-import { arcPath, bearing, declutter, FIELD, type LabelBox, type Point, turned } from './field';
+import {
+  type BuildingData, type CrossingData, GROUND, type Ground, type GroundCode, type LineData, type Point2, type Terrain,
+  type TerrainData,
+} from '../engine';
+import { cosDeg, sinDeg } from '../engine/trig';
+import {
+  arcPath, bearing, declutter, FIELD, type LabelBox, moveEdge, moveZone, type Point, turned, type ZoneEdgeName, type ZoneRect,
+} from './field';
 import { groupKey, groupName, groupOf, type GroupRef, type MapGroups, type MapViewBox } from './store';
 import { LAYERS, natoSymbol } from './mapLayers';
+import { describeSpot, isLandmark, legendItems } from './spot';
 import type { MapUnit, Store, TargetChoice } from './store';
 
 /** Engine mode -> action word, capitalised (`names.actions` in defaults.json: fire, charge). */
@@ -125,15 +133,14 @@ export interface Run {
  * The terrain's cells as runs along each row: neighbours in the same height band (`bands` from the lowest to the
  * highest ground) become one rectangle, so the relief is a few hundred shapes rather than thousands.
  */
-export function reliefRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows'> & { heights: readonly number[] },
-  bands: number): Run[] {
-  const lo = Math.min(...t.heights);
-  const span = Math.max(...t.heights) - lo;
+export function reliefRuns(t: Readonly<TerrainData['heights']>, bands: number): Run[] {
+  const lo = Math.min(...t.values);
+  const span = Math.max(...t.values) - lo;
   const band = (h: number) => (span === 0 ? 0 : Math.min(bands - 1, Math.floor(((h - lo) / span) * bands)));
   const runs: Run[] = [];
   for (let r = 0; r < t.rows; r++) {
     for (let c = 0; c < t.columns; c++) {
-      const b = band(t.heights[r * t.columns + c]);
+      const b = band(t.values[r * t.columns + c]);
       const last = runs[runs.length - 1];
       if (c > 0 && last.band === b) last.width += t.cell;
       else runs.push({ x: c * t.cell, y: r * t.cell, width: t.cell, band: b });
@@ -142,47 +149,140 @@ export function reliefRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows'> & {
   return runs;
 }
 
-/** Runs of woods (f) and rough ground (r) along each row. */
-export function groundRuns(t: Pick<TerrainData, 'cell' | 'columns' | 'rows' | 'ground'>):
-  { x: number; y: number; width: number; code: string }[] {
-  const runs: { x: number; y: number; width: number; code: string }[] = [];
+/**
+ * The ground other than open, as one SVG path per kind (in GROUND's order): each run of a row is a rectangle in its
+ * kind's path, so even a large field's hundreds of thousands of cells are a handful of elements.
+ */
+export function groundPaths(t: { cell: number; columns: number; rows: number; ground: string }):
+  { kind: Ground; d: string }[] {
+  const paths = new Map<string, string>();
   for (let r = 0; r < t.rows; r++) {
-    let open = true;
-    for (let c = 0; c < t.columns; c++) {
+    let c = 0;
+    while (c < t.columns) {
       const code = t.ground[r * t.columns + c];
-      const last = runs[runs.length - 1];
-      if (code === 'o') open = true;
-      else if (!open && last.code === code) last.width += t.cell;
-      else {
-        runs.push({ x: c * t.cell, y: r * t.cell, width: t.cell, code });
-        open = false;
+      let end = c + 1;
+      while (end < t.columns && t.ground[r * t.columns + end] === code) end++;
+      if (code !== 'o') {
+        const w = (end - c) * t.cell;
+        paths.set(code, `${paths.get(code) ?? ''}M${c * t.cell} ${r * t.cell}h${w}v${t.cell}h-${w}z`);
       }
+      c = end;
     }
   }
+  return (Object.keys(GROUND) as GroundCode[]).filter((code) => paths.has(code))
+    .map((code) => ({ kind: GROUND[code], d: paths.get(code)! }));
+}
+
+/**
+ * A line's stretches of one kind, each an SVG path: runs of consecutive segments with the same depth or profile
+ * (one run for a line with neither), so a ford or a cutting can be drawn apart.
+ */
+export function lineRuns(line: LineData): { kind: string; d: string }[] {
+  const per = line.depth ?? line.profile;
+  const runs: { kind: string; d: string }[] = [];
+  line.points.slice(1).forEach((p, k) => {
+    const kind = per === undefined ? '' : per[k];
+    const last = runs[runs.length - 1];
+    if (last !== undefined && last.kind === kind) last.d += `L${p[0]} ${p[1]}`;
+    else runs.push({ kind, d: `M${line.points[k][0]} ${line.points[k][1]}L${p[0]} ${p[1]}` });
+  });
   return runs;
 }
 
+/** A building's footprint corners (yards), turned to its facing: `depth` along it, `width` across. */
+export function buildingCorners(b: BuildingData): Point2[] {
+  const [s, c] = [sinDeg(b.facing), cosDeg(b.facing)];
+  return ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).map(([a, x]) => {
+    const along = (a * b.depth) / 2;
+    const across = (x * b.width) / 2;
+    return [b.at[0] + along * s + across * c, b.at[1] - along * c + across * s];
+  });
+}
+
+/**
+ * A bridge's deck as a path: a rectangle across its water at the crossing, as long as the water is wide (a river's
+ * width, a stream's few yards) and a little over.
+ */
+export function bridgePath(c: CrossingData, t: Terrain): string {
+  const water = t.lines.find((l) => l.id === c.line)!;
+  // the water's direction where it is crossed: its segment nearest the crossing
+  let best = 0;
+  let bestD = Infinity;
+  for (let k = 0; k + 1 < water.points.length; k++) {
+    const [a, b] = [water.points[k], water.points[k + 1]];
+    const d = Math.hypot((a[0] + b[0]) / 2 - c.at[0], (a[1] + b[1]) / 2 - c.at[1]);
+    if (d < bestD) [best, bestD] = [k, d];
+  }
+  const [a, b] = [water.points[best], water.points[best + 1]];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; // along the water
+  const half = (water.width ?? 8) / 2 + 6; // across it, each way
+  const deck = 5; // along it, each way
+  const corner = (across: number, along: number) =>
+    `${Math.round((c.at[0] - uy * across + ux * along) * 10) / 10} ${Math.round((c.at[1] + ux * across + uy * along) * 10) / 10}`;
+  return `M${corner(-half, -deck)}L${corner(half, -deck)}L${corner(half, deck)}L${corner(-half, deck)}Z`;
+}
+
+
+interface TerrainProps {
+  terrain: Terrain;
+  relief: boolean;
+  woods: boolean;
+  water: boolean;
+  roads: boolean;
+  buildings: boolean;
+}
+
 /** The ground, drawn once per terrain and layer choice (thousands of cells: not redrawn on every move). */
-class TerrainLayer extends Component<{ terrain: Terrain; relief: boolean; woods: boolean }> {
-  shouldComponentUpdate(next: { terrain: Terrain; relief: boolean; woods: boolean }): boolean {
-    return next.terrain !== this.props.terrain || next.relief !== this.props.relief || next.woods !== this.props.woods;
+class TerrainLayer extends Component<TerrainProps> {
+  shouldComponentUpdate(next: TerrainProps): boolean {
+    const p = this.props;
+    return next.terrain !== p.terrain || next.relief !== p.relief || next.woods !== p.woods || next.water !== p.water
+      || next.roads !== p.roads || next.buildings !== p.buildings;
   }
 
   render() {
-    const { terrain: t, relief, woods } = this.props;
+    const { terrain: t, relief, woods, water, roads, buildings } = this.props;
+    const ground = groundPaths({ ...t.groundGrid, ground: t.cells });
+    const lines = (kind: string) => t.lines.filter((l) => l.kind === kind);
     return (
       <g class="terrain">
         {relief && (
           <g class="relief">
-            {reliefRuns(t, RELIEF_BANDS).map((r) => (
-              <rect class={`band-${r.band}`} x={r.x} y={r.y} width={r.width} height={t.cell} />
+            {reliefRuns(t.heights, RELIEF_BANDS).map((r) => (
+              <rect class={`band-${r.band}`} x={r.x} y={r.y} width={r.width} height={t.heights.cell} />
             ))}
+            {lines('cliff').map((l) => <path class="cliff" d={lineRuns(l)[0].d} />)}
           </g>
         )}
-        {woods && (
-          <g class="woods">
-            {groundRuns(t).map((r) => (
-              <rect class={r.code === 'f' ? 'forest' : 'rough'} x={r.x} y={r.y} width={r.width} height={t.cell} />
+        {woods && <g class="woods">{ground.filter((p) => p.kind !== 'lake').map((p) => <path class={p.kind} d={p.d} />)}</g>}
+        {water && (
+          <g class="water">
+            {ground.filter((p) => p.kind === 'lake').map((p) => <path class="lake" d={p.d} />)}
+            {lines('river').map((l) => lineRuns(l).map((r) => <path class={`river ${r.kind}`} d={r.d} stroke-width={l.width} />))}
+            {lines('stream').map((l) => lineRuns(l).map((r) => <path class={`stream ${r.kind}`} d={r.d} />))}
+          </g>
+        )}
+        {roads && (
+          <g class="roads">
+            {lines('railway').map((l) => lineRuns(l).filter((r) => r.kind !== 'level')
+              .map((r) => <path class={`bed ${r.kind}`} d={r.d} />))}
+            {lines('road').map((l) => <path class={l.lane ? 'lane-edge' : 'road-edge'} d={lineRuns(l)[0].d} />)}
+            {lines('road').map((l) => <path class={l.lane ? 'lane' : 'road'} d={lineRuns(l)[0].d} />)}
+            {lines('railway').map((l) => {
+              const d = lineRuns(l).map((r) => r.d).join('');
+              return l.unfinished ? <path class="railway unfinished" d={d} />
+                : [<path class="ties" d={d} />, <path class="railway" d={d} />];
+            })}
+            {t.crossings.filter((c) => c.kind === 'bridge').map((c) => <path class="bridge" d={bridgePath(c, t)} />)}
+          </g>
+        )}
+        {buildings && (
+          <g class="buildings">
+            {[...lines('fence'), ...lines('wall')].map((l) => <path class={l.kind} d={lineRuns(l)[0].d} />)}
+            {t.buildings.map((b) => (
+              <polygon class={isLandmark(b) ? 'building landmark' : 'building'}
+                points={buildingCorners(b).map((p) => p.join(',')).join(' ')} />
             ))}
           </g>
         )}
@@ -232,7 +332,7 @@ function Block({ store, unit, movable, selectable, aim, labelled }:
   const handle = layers.symbols
     ? Math.max(unit.depth / 2, Math.hypot(SYMBOL.width / 2, SYMBOL.height / 2 + ECHELON) * k) : unit.depth / 2;
   return (
-    <g class={`map-unit side-${unit.side}${unit.broken ? ' broken' : ''}${unit.wiped ? ' wiped' : ''}${unit.lastSeen !== null ? ' lost' : ''}${store.outsideZone(unit.uid) ? ' outside' : ''}${aim}`}
+    <g class={`map-unit side-${unit.side}${unit.broken ? ' broken' : ''}${unit.wiped ? ' wiped' : ''}${unit.lastSeen !== null ? ' lost' : ''}${store.outsideZone(unit.uid) || store.inWater(unit.uid) ? ' outside' : ''}${aim}`}
       transform={`translate(${unit.x} ${unit.y})`} role="button" aria-label={label}
       tabindex={movable || selectable ? 0 : undefined}
       onFocus={() => store.selectUnit(unit.uid)}
@@ -337,6 +437,73 @@ function LayersPanel({ store }: { store: Store }) {
   );
 }
 
+/** A legend entry's sample, drawn with the map's own classes so it always looks as the map does. */
+function Swatch({ item }: { item: string }) {
+  const line = 'M3 8H33';
+  const sample: Record<string, JSX.Element> = {
+    relief: <g class="relief"><rect class="band-5" x="2" y="2" width="32" height="12" /></g>,
+    cliff: <g class="relief"><path class="cliff" d={line} /></g>,
+    forest: <g class="woods"><rect class="forest" x="2" y="2" width="32" height="12" /></g>,
+    rough: <g class="woods"><rect class="rough" x="2" y="2" width="32" height="12" /></g>,
+    'built-up': <g class="woods"><rect class="built-up" x="2" y="2" width="32" height="12" /></g>,
+    lake: <g class="water"><rect class="lake" x="2" y="2" width="32" height="12" /></g>,
+    river: <g class="water"><path class="river deep" d={line} stroke-width="8" /></g>,
+    'river-ford': <g class="water"><path class="river shallow" d={line} stroke-width="8" /></g>,
+    stream: <g class="water"><path class="stream deep" d={line} /></g>,
+    'stream-shallow': <g class="water"><path class="stream shallow" d={line} /></g>,
+    road: <g class="roads"><path class="road-edge" d={line} /><path class="road" d={line} /></g>,
+    lane: <g class="roads"><path class="lane-edge" d={line} /><path class="lane" d={line} /></g>,
+    railway: <g class="roads"><path class="ties" d={line} /><path class="railway" d={line} /></g>,
+    'railway-unfinished': <g class="roads"><path class="railway unfinished" d={line} /></g>,
+    cut: <g class="roads"><path class="bed cut" d={line} /><path class="railway" d={line} /></g>,
+    embankment: <g class="roads"><path class="bed embankment" d={line} /><path class="railway" d={line} /></g>,
+    bridge: <g class="roads"><path class="bridge" d="M13 2H23V14H13Z" /></g>,
+    building: <g class="buildings"><rect class="building" x="12" y="4" width="12" height="8" /></g>,
+    landmark: <g class="buildings"><rect class="building landmark" x="12" y="4" width="12" height="8" /></g>,
+    fence: <g class="buildings"><path class="fence" d={line} /></g>,
+    wall: <g class="buildings"><path class="wall" d={line} /></g>,
+  };
+  return <svg class="terrain legend-swatch" viewBox="0 0 36 16" width="36" height="16" aria-hidden="true">{sample[item]}</svg>;
+}
+
+/** The legend: an entry for each kind of feature on this map, in a layer that is shown. */
+function MapLegend({ store }: { store: Store }) {
+  const t = store.terrain.value;
+  const items = t === null ? [] : legendItems(t, store.layers.value);
+  if (items.length === 0) return null;
+  return (
+    <details class="map-legend">
+      <summary>Legend</summary>
+      <ul aria-label="Legend">
+        {items.map((i) => <li><Swatch item={i.key} />{i.label}</li>)}
+      </ul>
+    </details>
+  );
+}
+
+/** Where the mouse is over the field (yards), and where on the map's box (pixels), for the tooltip. */
+interface Spot {
+  at: Point2;
+  left: number;
+  top: number;
+  flip: boolean; // near the map's right edge: the tooltip goes to the cursor's left
+}
+
+/** What is under the mouse: the ground, its height and slope, and the features there. Mouse only: no touch. */
+function SpotTip({ store, spot }: { store: Store; spot: Signal<Spot | null> }) {
+  const s = spot.value;
+  const t = store.terrain.value;
+  if (s === null || t === null) return null;
+  const [first, ...rest] = describeSpot(t, s.at);
+  return (
+    <div class="map-spot" aria-hidden="true"
+      style={s.flip ? { right: `calc(100% - ${s.left - 16}px)`, top: `${s.top + 16}px` } : { left: `${s.left + 16}px`, top: `${s.top + 16}px` }}>
+      <div class="spot-place">{first}</div>
+      {rest.map((line) => <div>{line}</div>)}
+    </div>
+  );
+}
+
 /** Where each side deploys: while setting up (both) and deploying (with the fog on, only the viewer's own). */
 const GROUP_PAD = 30; // yards between a group's regiments and its outline
 
@@ -438,21 +605,30 @@ const GROUPINGS: [MapGroups, string][] = [['regiment', 'Regiments'], ['brigade',
 
 const EDGE = 60; // yards (at the furniture scale): how thick a zone's draggable edge is to grab, a finger's width on a phone
 
+/** Arrow keys that move each edge, and which way (+1: towards larger x or y). */
+const EDGE_KEYS: Record<ZoneEdgeName, Record<string, number>> = {
+  top: { ArrowUp: -1, ArrowDown: 1 }, bottom: { ArrowUp: -1, ArrowDown: 1 },
+  left: { ArrowLeft: -1, ArrowRight: 1 }, right: { ArrowLeft: -1, ArrowRight: 1 },
+};
+
 /**
- * A zone's inner edge (side 0's top, side 1's bottom), dragged or moved with the arrow keys to set how deep the
- * zone is: in setup, for the admin, from 1 yard to half the field.
+ * One of a zone's four edges, dragged or moved with the arrow keys (Shift for 50 yd) to resize the zone: in setup,
+ * for the admin, kept on the field and at least MIN_ZONE yards each way.
  */
-function ZoneEdge({ store, side, zone }: { store: Store; side: 0 | 1; zone: { x: number; y: number; w: number; h: number } }) {
+function ZoneEdge({ store, side, zone, edge }: { store: Store; side: 0 | 1; zone: ZoneRect; edge: ZoneEdgeName }) {
   const dragging = useRef(false);
   const view = store.view.value;
   const k = furniture(view);
-  const height = store.field.value.height;
-  const set = (depth: number) => store.setZoneDepth(side, Math.round(Math.min(height / 2, Math.max(1, depth))));
-  const y = side === 0 ? zone.y : zone.y + zone.h;
-  const name = `${store.sides.value[side]} zone edge, ${zone.h} yards deep`;
+  const field = store.field.value;
+  const across = edge === 'top' || edge === 'bottom';
+  const at = { top: zone.y, bottom: zone.y + zone.h, left: zone.x, right: zone.x + zone.w }[edge];
+  const set = (to: number) => store.setZone(side, moveEdge(zone, edge, to, field));
+  const t = EDGE * k;
+  const box = across ? { x: zone.x, y: at - t / 2, width: zone.w, height: t } : { x: at - t / 2, y: zone.y, width: t, height: zone.h };
   return (
-    <rect class="zone-edge" x={zone.x} y={y - (EDGE * k) / 2} width={zone.w} height={EDGE * k} role="slider" tabindex={0}
-      aria-label={name} aria-valuenow={zone.h} aria-valuemin={1} aria-valuemax={height / 2} aria-orientation="vertical"
+    <rect class={`zone-edge ${across ? 'across' : 'along'}`} {...box} role="slider" tabindex={0}
+      aria-label={`${store.sides.value[side]} zone ${edge} edge, at ${at} yards`} aria-valuenow={at} aria-valuemin={0}
+      aria-valuemax={across ? field.height : field.width} aria-orientation={across ? 'vertical' : 'horizontal'}
       onPointerDown={(e) => {
         e.stopPropagation(); // the zone, not the map
         dragging.current = true;
@@ -460,38 +636,78 @@ function ZoneEdge({ store, side, zone }: { store: Store; side: 0 | 1; zone: { x:
       }}
       onPointerMove={(e) => {
         if (!dragging.current) return;
-        const at = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
-        set(side === 0 ? height - at.y : at.y);
+        const p = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        set(across ? p.y : p.x);
       }}
       onPointerUp={() => { dragging.current = false; }}
       onKeyDown={(e) => {
-        const step = e.shiftKey ? 50 : 10;
-        // the edge moves the way the arrow points: up the map deepens side 0's zone, down deepens side 1's
-        const by = { ArrowUp: side === 0 ? step : -step, ArrowDown: side === 0 ? -step : step }[e.key];
-        if (by === undefined) return;
+        const way = EDGE_KEYS[edge][e.key];
+        if (way === undefined) return;
         e.preventDefault();
-        set(zone.h + by);
+        set(at + way * (e.shiftKey ? 50 : 10));
       }} />
   );
 }
 
+const MOVE_KEYS: Record<string, [number, number]> = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+};
+
+/**
+ * A zone's label: dragged, or moved with the arrow keys (Shift for 50 yd), it places the whole zone elsewhere. The
+ * label, not the zone's whole area, so the map still pans inside a zone.
+ */
+function ZoneHandle({ store, side, zone, label }: { store: Store; side: 0 | 1; zone: ZoneRect; label: JSX.Element }) {
+  const from = useRef<Point | null>(null);
+  const view = store.view.value;
+  const field = store.field.value;
+  const move = (dx: number, dy: number) => store.setZone(side, moveZone(zone, dx, dy, field));
+  return (
+    <g class="zone-handle" role="button" tabindex={0} aria-label={`Move the ${store.sides.value[side]} deployment zone`}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        from.current = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (from.current === null) return;
+        const p = toYards(e.currentTarget.closest('svg') as SVGSVGElement, e.clientX, e.clientY, view);
+        move(p.x - from.current.x, p.y - from.current.y);
+        from.current = p;
+      }}
+      onPointerUp={() => { from.current = null; }}
+      onKeyDown={(e) => {
+        const way = MOVE_KEYS[e.key];
+        if (way === undefined) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 50 : 10;
+        move(way[0] * step, way[1] * step);
+      }}>
+      {label}
+    </g>
+  );
+}
+
 function ZoneLayer({ store }: { store: Store }) {
+  const labelOf = (side: string, z: ZoneRect) => (
+    <text x={z.x + 24} y={side === '0' ? z.y + z.h - 24 : z.y + 44}>{store.sides.value[Number(side)]} deployment zone</text>
+  );
   store.revision.value; // the battle opens in place
   const b = store.battle.value;
   if (b !== null && b.plan.phase !== 'deployment') return null;
   const zones = b === null ? store.zones.value : b.plan.zones;
   const hidden = store.fogSide.value;
-  // before the battle the admin sets how deep each zone is; once deploying, they are the battle's
+  // before the battle the admin places each zone; once deploying, they are the battle's
   const editable = b === null && store.mode.value === 'admin';
   return (
     <g class="zones">
       {Object.entries(zones).filter(([side]) => Number(side) !== hidden).map(([side, z]) => (
         <g class={`zone side-${side}`}>
           <rect x={z.x} y={z.y} width={z.w} height={z.h} />
-          <text x={z.x + 24} y={side === '0' ? z.y + z.h - 24 : z.y + 44}>
-            {store.sides.value[Number(side)]} deployment zone
-          </text>
-          {editable && <ZoneEdge store={store} side={Number(side) as 0 | 1} zone={z} />}
+          {editable ? <ZoneHandle store={store} side={Number(side) as 0 | 1} zone={z} label={labelOf(side, z)} /> : labelOf(side, z)}
+          {editable && (['top', 'right', 'bottom', 'left'] as const).map((edge) => (
+            <ZoneEdge store={store} side={Number(side) as 0 | 1} zone={z} edge={edge} />
+          ))}
         </g>
       ))}
     </g>
@@ -543,11 +759,14 @@ export function MapView({ store }: { store: Store }) {
     ? declutter([...units].sort((a, b) => Number(b.uid === focused) - Number(a.uid === focused))
       .map((u) => unitLabelBox(u, layers.symbols, k)))
     : new Set<string>();
+  // the tooltip's spot: a signal of its own, so moving the mouse redraws only the tooltip, not the map
+  const spot = useMemo(() => signal<Spot | null>(null), []);
   const arcs = (layers.allArcs ? units.filter((u) => !u.wiped).map((u) => u.uid)
     : focused !== null && byId[focused] !== undefined ? [focused] : []).filter((uid) => byId[uid].lastSeen === null);
   return (
     <div class="map">
       <LayersPanel store={store} />
+      <MapLegend store={store} />
       {store.replayRounds.value.length > 0 && (
         <label class="map-replay">
           Show on the map{' '}
@@ -601,6 +820,17 @@ export function MapView({ store }: { store: Store }) {
               }
               pinch.current = { distance };
             }}
+            onPointerMove={(e) => {
+              // a mouse over the field with no button down; a finger or a drag hides it
+              const wrap = e.currentTarget.parentElement!.getBoundingClientRect();
+              const at = toYards(e.currentTarget, e.clientX, e.clientY, view);
+              const off = at.x < 0 || at.y < 0 || at.x > field.width || at.y > field.height;
+              spot.value = e.pointerType === 'touch' || e.buttons !== 0 || off ? null : {
+                at: [at.x, at.y], left: e.clientX - wrap.left, top: e.clientY - wrap.top,
+                flip: wrap.width > 0 && e.clientX - wrap.left > wrap.width - 300,
+              };
+            }}
+            onPointerLeave={() => { spot.value = null; }}
             onPointerUpCapture={(e) => lift(e.pointerId)}
             onPointerCancelCapture={(e) => lift(e.pointerId)}
             onWheel={(e) => {
@@ -633,7 +863,8 @@ export function MapView({ store }: { store: Store }) {
               }}
               onPointerUp={() => { pan.current = null; }} />
             {store.terrain.value !== null && (
-              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} />
+              <TerrainLayer terrain={store.terrain.value} relief={layers.relief} woods={layers.woods} water={layers.water}
+                roads={layers.roads} buildings={layers.buildings} />
             )}
             {layers.grid && gridX.map((x) => <line class="field-grid" x1={x} x2={x} y1={0} y2={field.height} />)}
             {layers.grid && gridY.map((y) => <line class="field-grid" x1={0} x2={field.width} y1={y} y2={y} />)}
@@ -661,6 +892,7 @@ export function MapView({ store }: { store: Store }) {
             ))}
           </svg>
           {choice !== null && <TargetMenu store={store} choice={choice} at={byId[choice.to]} />}
+          <SpotTip store={store} spot={spot} />
         </div>
       </div>
       <p class="note map-hint">

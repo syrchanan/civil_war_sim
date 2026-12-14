@@ -117,7 +117,7 @@ describe('a rallied unit', () => {
     expect(report.units.a.captured).toBeGreaterThan(0);
   });
 
-  it('round-trips through the state file; older files have no rallies', () => {
+  it('round-trips through the state file', () => {
     const b = broken(CERTAIN);
     b.resolveRound(30, RALLY);
     const data = b.toDict();
@@ -126,13 +126,6 @@ describe('a rallied unit', () => {
     const loaded = Battle.fromDict(structuredClone(data));
     expect(loaded.units.get('a')!.rallied).toBe(true);
     expect(loaded.engagements(FIRE)).toEqual(b.engagements(FIRE));
-    const old = structuredClone(data);
-    for (const u of old.units) delete (u as Partial<typeof u>).rally;
-    delete (old.history[0] as Partial<(typeof old.history)[0]>).rallies;
-    const reloaded = Battle.fromDict(old);
-    expect(reloaded.units.get('a')!.rallyAttempts).toBe(0);
-    expect(reloaded.units.get('a')!.rallied).toBe(false);
-    expect(reloaded.history[0].rallies).toEqual([]);
   });
 
   it('error types match the Python engine', () => {

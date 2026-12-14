@@ -24,6 +24,18 @@
   --relief: #5b4a2e;
   --forest: #4f6b3a;
   --rough: #8a6d45;
+  --lake: #6f8ea3;
+  --water: #4f7590;
+  --water-shallow: #8fb0c4;
+  --cliff: #5b4a2e;
+  --building: #6b5b4a;
+  --landmark: #3e3226;
+  --fence: #7a6248;
+  --wall: #6e6a62;
+  --road: #d8c08e;
+  --road-edge: #6b5636;
+  --rail: #2b2620;
+  --built-up: #7a6a58;
   --display: 'IM Fell English SC', Georgia, serif;
   --body: 'Source Serif 4 Variable', Georgia, serif;
   /* categorical chart slots, fixed order */
@@ -175,8 +187,8 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .front-arc .max-zone { fill-opacity: 0.08; stroke-opacity: 0.4; }
 .front-arc .close-zone { fill-opacity: 0.18; stroke-opacity: 0; }
 .order-arrow.blocked { stroke-opacity: 0.3; stroke-dasharray: 3 9; }
-/* terrain: relief bands from low (clear) to high (dark), woods and rough ground over them */
-.terrain rect { pointer-events: none; shape-rendering: crispEdges; }
+/* terrain: relief bands from low (clear) to high (dark), woods, rough ground, lakes and towns over them */
+.terrain rect, .terrain path { pointer-events: none; shape-rendering: crispEdges; }
 .relief rect { fill: var(--relief); }
 .relief .band-0 { fill-opacity: 0; }
 .relief .band-1 { fill-opacity: 0.05; }
@@ -188,12 +200,51 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .relief .band-7 { fill-opacity: 0.4; }
 .woods .forest { fill: var(--forest); fill-opacity: 0.45; }
 .woods .rough { fill: var(--rough); fill-opacity: 0.35; }
+.water .lake { fill: var(--lake); fill-opacity: 0.6; }
+.water .river, .water .stream { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.terrain .river, .terrain .stream, .terrain .cliff { shape-rendering: geometricPrecision; }
+.water .river { stroke: var(--water); stroke-opacity: 0.8; }
+.water .river.shallow { stroke: var(--water-shallow); }
+.water .stream { stroke: var(--water); stroke-width: calc(5px * var(--k, 1)); }
+.water .stream.shallow { stroke: var(--water-shallow); stroke-dasharray: calc(14px * var(--k, 1)) calc(6px * var(--k, 1)); }
+.buildings .building { fill: var(--building); stroke: none; }
+.buildings .building.landmark { fill: var(--landmark); }
+.buildings .fence, .buildings .wall { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.buildings .fence { stroke: var(--fence); stroke-width: calc(2px * var(--k, 1)); stroke-dasharray: calc(6px * var(--k, 1)) calc(3px * var(--k, 1)); }
+.buildings .wall { stroke: var(--wall); stroke-width: calc(3.5px * var(--k, 1)); }
+.terrain .fence, .terrain .wall, .terrain .building { shape-rendering: geometricPrecision; }
+/* roads: a pale way between dark edges, lanes the same but narrower (fences are the dashed lines); a railway its rails over ties, on hachured cuts
+   and embankments; an unfinished one only its bed; bridges a deck across the water */
+.roads path { fill: none; stroke-linecap: round; stroke-linejoin: round; shape-rendering: geometricPrecision; }
+.roads .road-edge { stroke: var(--road-edge); stroke-width: calc(7px * var(--k, 1)); }
+.roads .road { stroke: var(--road); stroke-width: calc(4.5px * var(--k, 1)); }
+.roads .lane-edge { stroke: var(--road-edge); stroke-width: calc(3.5px * var(--k, 1)); stroke-opacity: 0.8; }
+.roads .lane { stroke: var(--road); stroke-width: calc(1.8px * var(--k, 1)); }
+.roads .railway { stroke: var(--rail); stroke-width: calc(2px * var(--k, 1)); }
+.roads .ties { stroke: var(--rail); stroke-width: calc(7px * var(--k, 1)); stroke-linecap: butt; stroke-dasharray: calc(1.5px * var(--k, 1)) calc(7px * var(--k, 1)); }
+.roads .railway.unfinished { stroke: var(--road-edge); stroke-opacity: 0.55; stroke-width: calc(5px * var(--k, 1)); stroke-dasharray: calc(10px * var(--k, 1)) calc(5px * var(--k, 1)); }
+.roads .bed { stroke-width: calc(16px * var(--k, 1)); stroke-linecap: butt; stroke-dasharray: calc(1.5px * var(--k, 1)) calc(3.5px * var(--k, 1)); }
+.roads .bed.cut { stroke: var(--cliff); stroke-opacity: 0.7; }
+.roads .bed.embankment { stroke: var(--rough); stroke-opacity: 0.6; }
+.roads .bridge { fill: var(--road); stroke: var(--road-edge); stroke-width: calc(1.5px * var(--k, 1)); }
+.relief .cliff { fill: none; stroke: var(--cliff); stroke-width: calc(8px * var(--k, 1)); stroke-dasharray: calc(2px * var(--k, 1)) calc(5px * var(--k, 1)); }
+.woods .built-up { fill: var(--built-up); fill-opacity: 0.45; }
 /* the layers panel */
 .map-layers { margin-bottom: 0.5rem; }
 .map-layers .layer-groups { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.5rem; }
 .map-layers fieldset { border: 1px solid var(--border); border-radius: 2px; padding: 0.25rem 0.75rem 0.5rem; margin: 0; }
 .map-layers legend { color: var(--muted); font-size: 0.85em; padding: 0 0.25rem; }
 .map-layers label { display: block; }
+.map-legend { margin-bottom: 0.5rem; }
+.map-legend ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.map-legend li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9em; }
+.map-legend .legend-swatch { flex: none; overflow: visible; width: 36px; height: 16px; }
+.map-legend li { white-space: nowrap; }
+/* the hover tooltip: what is under the mouse */
+.map-spot { position: absolute; z-index: 3; pointer-events: none; max-width: 280px; padding: 0.35rem 0.6rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 2px; font-size: 0.85em;
+  line-height: 1.35; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); }
+.map-spot .spot-place { color: var(--muted); font-variant-numeric: tabular-nums; }
 .map-unit.wiped { opacity: 0.4; }
 /* an enemy unit out of sight, drawn where it was last seen */
 .map-unit.lost .block rect { fill-opacity: 0.2; stroke-dasharray: 4 4; stroke: var(--muted); }
@@ -438,8 +489,16 @@ label.button:focus-within { outline: 2px solid var(--accent); outline-offset: 2p
 .zone text { font-family: var(--display); font-size: calc(30px * var(--k, 1)); pointer-events: none; }
 .zone.side-0 text { fill: var(--side-0); }
 .zone.side-1 text { fill: var(--side-1); }
-.zone .zone-edge { fill: transparent; cursor: ns-resize; pointer-events: all; }
-.zone-edge:hover, .zone-edge:focus-visible { fill: currentColor; fill-opacity: 0.25; outline: none; }
+/* the admin's handles: edges invisible until hovered or focused (rect.… outranks the zone's own .zone.side-N rect);
+   the label moves the zone */
+.zone rect.zone-edge { fill: transparent; stroke: none; pointer-events: all; }
+.zone rect.zone-edge { cursor: ns-resize; }
+.zone rect.zone-edge.along { cursor: ew-resize; }
+.zone .zone-handle text { cursor: move; pointer-events: all; }
+.zone rect.zone-edge:hover, .zone rect.zone-edge:focus-visible { fill: currentColor; fill-opacity: 0.25; outline: none; }
+.zone .zone-handle:focus-visible { outline: none; }
+.zone .zone-handle:hover text, .zone .zone-handle:focus-visible text { text-decoration: underline; }
+.zone-fields { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
 .zone.side-0 .zone-edge { color: var(--side-0); }
 .zone.side-1 .zone-edge { color: var(--side-1); }
 /* the admin's review of each army, under its table */
